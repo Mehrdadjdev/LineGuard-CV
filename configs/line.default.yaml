@@ -54,3 +54,10 @@ vision:
   crop:
     size_px: 256
     frame_ratio: 0.027777777777777776   # 8 px frame on a 288 px carrier
+
+# Real-time behaviour. A part without a result by the deadline is reported UNINSPECTED.
+pipeline:
+  deadline_ms: 500.0
+  queue_size: 2
+  close_timeout_s: 2.0
+  threads: 0

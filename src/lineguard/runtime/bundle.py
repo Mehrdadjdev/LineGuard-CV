@@ -1,0 +1,91 @@
+"""Model bundle: two ONNX graphs and the metadata that makes a decision traceable."""
+
+import hashlib
+import json
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from lineguard.runtime.preprocess import PreprocessSpec
+
+EXTRACTOR_FILE = "extractor.onnx"
+SCORER_FILE = "scorer.onnx"
+META_FILE = "bundle.json"
+
+
+class BundleError(RuntimeError):
+    """The bundle is incomplete, altered, or does not fit this runtime."""
+
+
+class BundleMeta(BaseModel):
+    """Everything needed to interpret and reproduce a bundle."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    format_version: Literal[1] = 1
+    backbone: str
+    precision: Literal["fp32", "int8"]
+    coreset_ratio: float
+    bank_size: int
+    preprocess: dict[str, Any]
+    threshold: float
+    calibration_mode: Literal["recall_target", "normal_quantile"]
+    calibration_target: float
+    normal_scores: list[float] = Field(description="validation scores, reference for drift")
+    extractor_sha256: str
+    scorer_sha256: str
+    data_source: Literal["synthetic", "mvtec"]
+    category: str
+    seed: int
+    command: str
+    versions: dict[str, str]
+    evaluation: dict[str, float] = Field(description="metrics on the evaluation half")
+
+
+@dataclass(frozen=True)
+class Bundle:
+    path: Path
+    meta: BundleMeta
+    bundle_hash: str
+
+
+def file_sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def spec_to_dict(spec: PreprocessSpec) -> dict[str, Any]:
+    return {
+        "resize": spec.resize,
+        "crop": spec.crop,
+        "mean": list(spec.mean),
+        "std": list(spec.std),
+        "color": "rgb",
+    }
+
+
+def write_meta(path: Path, meta: BundleMeta) -> None:
+    text = json.dumps(meta.model_dump(mode="json"), indent=2, sort_keys=True)
+    (path / META_FILE).write_text(text + "\n", encoding="utf-8")
+
+
+def load_bundle(path: Path) -> Bundle:
+    """Read and verify a bundle. The memory bank only fits the extractor it was built with."""
+    meta_path = path / META_FILE
+    if not meta_path.is_file():
+        raise FileNotFoundError(f"no model bundle at {path}; create one with: lineguard build")
+    meta = BundleMeta.model_validate_json(meta_path.read_text(encoding="utf-8"))
+    for name, expected in (
+        (EXTRACTOR_FILE, meta.extractor_sha256),
+        (SCORER_FILE, meta.scorer_sha256),
+    ):
+        file = path / name
+        if not file.is_file():
+            raise BundleError(f"bundle file missing: {file}")
+        if file_sha256(file) != expected:
+            raise BundleError(f"{file} is not the graph this bundle was built with")
+    if meta.preprocess != spec_to_dict(PreprocessSpec()):
+        raise BundleError("bundle was built with a different preprocessing than this runtime")
+    canonical = json.dumps(meta.model_dump(mode="json"), sort_keys=True, separators=(",", ":"))
+    return Bundle(path, meta, hashlib.sha256(canonical.encode()).hexdigest()[:12])

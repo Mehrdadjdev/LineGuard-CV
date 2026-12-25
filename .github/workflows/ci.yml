@@ -15,3 +15,31 @@ jobs:
           enable-cache: true
       - run: uv sync --locked --group train
       - run: make check
+      - name: Build a tiny bundle with random weights
+        run: |
+          uv run --no-sync lineguard gen-data --out data/synthetic --n-train 10 --n-test-good 4 --n-test-per-defect 2
+          uv run --no-sync lineguard build --data data/synthetic --category synthetic_disc --out artifacts/bundle --random-weights
+      - uses: actions/upload-artifact@v7
+        with:
+          name: bundle
+          path: artifacts/bundle
+          retention-days: 1
+
+  edge-runtime:
+    # The line must run with the core dependencies only.
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+      - run: uv sync --locked --no-dev
+      - uses: actions/download-artifact@v7
+        with:
+          name: bundle
+          path: artifacts/bundle
+      - name: Run the line without torch
+        run: |
+          if uv run --no-sync python -c "import torch"; then exit 1; fi
+          uv run --no-sync lineguard run --bundle artifacts/bundle --duration 10

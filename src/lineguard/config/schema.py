@@ -98,6 +98,14 @@ class VisionConfig(_Model):
     crop: CropConfig = CropConfig()
 
 
+class PipelineConfig(_Model):
+    deadline_ms: float = Field(default=500.0, gt=0, description="trigger to published result")
+    queue_size: int = Field(default=2, ge=1, description="crops waiting for inspection")
+    close_timeout_s: float = Field(default=2.0, gt=0, description="wait for a late result")
+    threads: int = Field(default=0, ge=0, description="ONNX Runtime threads, 0 for automatic")
+
+
 class LineConfig(_Model):
     simulator: SimulatorConfig = SimulatorConfig()
     vision: VisionConfig = VisionConfig()
+    pipeline: PipelineConfig = PipelineConfig()

@@ -1,0 +1,147 @@
+"""Build the line bundle: belt crops, memory bank, threshold, ONNX files, metadata."""
+
+import shutil
+import tempfile
+from collections.abc import Sequence
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Literal
+
+import numpy as np
+from numpy.typing import NDArray
+
+from lineguard.anomaly.calibration import normal_quantile_threshold, recall_target_threshold
+from lineguard.anomaly.evaluate import build_bank, detect_data_source
+from lineguard.anomaly.extractor import create_extractor
+from lineguard.anomaly.inline import capture_crops
+from lineguard.anomaly.metrics import auroc, threshold_metrics
+from lineguard.anomaly.splits import bank_validation_split, calibration_evaluation_splits
+from lineguard.data import scan_category
+from lineguard.export.onnx_export import export_extractor, export_scorer
+from lineguard.export.quantize import quantize_extractor
+from lineguard.reporting import library_versions
+from lineguard.runtime.bundle import (
+    EXTRACTOR_FILE,
+    SCORER_FILE,
+    Bundle,
+    BundleMeta,
+    file_sha256,
+    load_bundle,
+    spec_to_dict,
+    write_meta,
+)
+from lineguard.runtime.preprocess import PreprocessSpec, preprocess
+from lineguard.runtime.session import open_session
+
+_QUANTIZATION_IMAGES = 64
+
+
+@dataclass(frozen=True)
+class BuildConfig:
+    root: Path
+    category: str
+    out: Path
+    backbone: str = "resnet18"
+    ratio: float = 0.1
+    precision: Literal["fp32", "int8"] = "fp32"
+    calibration_mode: Literal["recall_target", "normal_quantile"] = "recall_target"
+    seed: int = 0
+    pretrained: bool = True
+
+    @property
+    def calibration_target(self) -> float:
+        return 0.99 if self.calibration_mode == "recall_target" else 0.01
+
+    @property
+    def command(self) -> str:
+        return (
+            f"lineguard build --data {self.root} --category {self.category} --out {self.out} "
+            f"--backbone {self.backbone} --ratio {self.ratio} --precision {self.precision} "
+            f"--calibration {self.calibration_mode} --seed {self.seed}"
+            + ("" if self.pretrained else " --random-weights")
+        )
+
+
+def _features(path: Path, images: Sequence[NDArray[np.uint8]]) -> NDArray[np.float32]:
+    session = open_session(path)
+    spec = PreprocessSpec()
+    return np.concatenate(
+        [session.run(None, {"image": preprocess([i], spec)})[0] for i in images]
+    ).astype(np.float32)
+
+
+def _scores(path: Path, features: NDArray[np.float32]) -> NDArray[np.float32]:
+    session = open_session(path)
+    return np.array([session.run(["score"], {"features": f[None]})[0][0] for f in features])
+
+
+def build_line_bundle(config: BuildConfig, crops: list[NDArray[np.uint8]] | None = None) -> Bundle:
+    """Build, calibrate and write a bundle. ``crops`` may be passed to reuse a belt run."""
+    source = detect_data_source(config.root, config.category)
+    samples = scan_category(config.root, config.category)
+    train = [s for s in samples if s.split == "train"]
+    tests = [s for s in samples if s.split == "test"]
+    labels = np.array([s.label for s in tests])
+    if crops is None:
+        crops = capture_crops(train + tests, seed=config.seed)
+    bank_index, validation_index = bank_validation_split(len(train), config.seed)
+    bank_crops = [crops[i] for i in bank_index]
+
+    with tempfile.TemporaryDirectory() as folder:
+        work = Path(folder)
+        extractor_path, scorer_path = work / EXTRACTOR_FILE, work / SCORER_FILE
+        extractor = create_extractor(config.backbone, config.pretrained, config.seed)
+        if config.precision == "int8":
+            export_extractor(extractor, work / "fp32.onnx")
+            quantize_extractor(
+                work / "fp32.onnx", extractor_path, bank_crops[:_QUANTIZATION_IMAGES]
+            )
+        else:
+            export_extractor(extractor, extractor_path)
+
+        # From here on everything goes through the exported graphs: the bank and the
+        # threshold belong to the numerics that will run on the line.
+        bank = build_bank(_features(extractor_path, bank_crops), config.ratio, config.seed)
+        export_scorer(bank, scorer_path)
+        normal = _scores(
+            scorer_path, _features(extractor_path, [crops[i] for i in validation_index])
+        )
+        test_scores = _scores(scorer_path, _features(extractor_path, crops[len(train) :]))
+        calibration, evaluation = calibration_evaluation_splits(
+            [s.defect_type for s in tests], repeats=1, seed=config.seed
+        )[0]
+        if config.calibration_mode == "recall_target":
+            threshold = recall_target_threshold(
+                test_scores[calibration], labels[calibration], config.calibration_target
+            )
+        else:
+            threshold = normal_quantile_threshold(normal, config.calibration_target)
+        metrics = threshold_metrics(labels[evaluation], test_scores[evaluation], threshold)
+        metrics["image_auroc_full_test"] = auroc(labels, test_scores)
+
+        config.out.mkdir(parents=True, exist_ok=True)
+        for path in (extractor_path, scorer_path):
+            shutil.copyfile(path, config.out / path.name)
+    write_meta(
+        config.out,
+        BundleMeta(
+            backbone=config.backbone,
+            precision=config.precision,
+            coreset_ratio=config.ratio,
+            bank_size=len(bank),
+            preprocess=spec_to_dict(PreprocessSpec()),
+            threshold=threshold,
+            calibration_mode=config.calibration_mode,
+            calibration_target=config.calibration_target,
+            normal_scores=[float(s) for s in normal],
+            extractor_sha256=file_sha256(config.out / EXTRACTOR_FILE),
+            scorer_sha256=file_sha256(config.out / SCORER_FILE),
+            data_source=source,
+            category=config.category,
+            seed=config.seed,
+            command=config.command,
+            versions=library_versions(),
+            evaluation=metrics,
+        ),
+    )
+    return load_bundle(config.out)

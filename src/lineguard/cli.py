@@ -77,6 +77,56 @@ def _evaluate(args: argparse.Namespace) -> int:
     return 0
 
 
+def _build(args: argparse.Namespace) -> int:
+    from lineguard.export.build import BuildConfig, build_line_bundle
+
+    bundle = build_line_bundle(
+        BuildConfig(
+            root=args.data,
+            category=args.category,
+            out=args.out,
+            backbone=args.backbone,
+            ratio=args.ratio,
+            precision=args.precision,
+            calibration_mode=args.calibration,
+            seed=args.seed,
+            pretrained=not args.random_weights,
+        )
+    )
+    metrics = ", ".join(f"{k} {v:.3f}" for k, v in bundle.meta.evaluation.items())
+    print(f"wrote bundle {bundle.bundle_hash} to {bundle.path}, {metrics}")
+    return 0
+
+
+def _run(args: argparse.Namespace) -> int:
+    from lineguard.pipeline import run_line
+
+    config = load_config(args.config)
+    config = config.model_copy(update={"simulator": _simulator_config(args)})
+    report = run_line(config, args.bundle, live=args.live)
+    print(f"counters: {report.counters}")
+    print(f"against ground truth: {report.confusion}, dropped frames: {report.dropped_frames}")
+    for stage, values in report.latency_ms.items():
+        print(f"{stage:>20}: p50 {values['p50']:8.2f} ms   p95 {values['p95']:8.2f} ms")
+    return 0
+
+
+def _bench(args: argparse.Namespace) -> int:
+    from lineguard.export.bench import BenchConfig, run_bench
+
+    config = BenchConfig(
+        root=args.data,
+        category=args.category,
+        backbones=tuple(args.backbones),
+        parts=args.parts,
+        live_parts=args.live_parts,
+        seed=args.seed,
+    )
+    path = run_bench(config, args.out)
+    print(path.with_suffix(".md").read_text(encoding="utf-8"))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="lineguard", description=__doc__)
     parser.add_argument("--version", action="version", version=f"lineguard {__version__}")
@@ -116,6 +166,38 @@ def build_parser() -> argparse.ArgumentParser:
     evaluate.add_argument("--device", default="auto", help="auto, cpu, mps or cuda")
     evaluate.add_argument("--out", type=Path, default=Path("docs/reports"))
     evaluate.set_defaults(handler=_evaluate)
+
+    build = commands.add_parser("build", help="build the line bundle for the edge runtime")
+    build.add_argument("--data", type=Path, required=True, help="dataset root directory")
+    build.add_argument("--category", required=True)
+    build.add_argument("--out", type=Path, required=True, help="bundle directory")
+    build.add_argument("--backbone", default="resnet18")
+    build.add_argument("--ratio", type=float, default=0.1, help="coreset ratio")
+    build.add_argument("--precision", choices=["fp32", "int8"], default="fp32")
+    build.add_argument(
+        "--calibration", choices=["recall_target", "normal_quantile"], default="recall_target"
+    )
+    build.add_argument("--seed", type=int, default=0)
+    build.add_argument("--random-weights", action="store_true", help="no download; for tests only")
+    build.set_defaults(handler=_build)
+
+    run = commands.add_parser("run", help="run the simulated line with a bundle")
+    run.add_argument("--config", type=Path, default=Path("configs/line.default.yaml"))
+    run.add_argument("--bundle", type=Path, required=True)
+    run.add_argument("--duration", type=float, help="override duration in seconds")
+    run.add_argument("--seed", type=int, help="override the run seed")
+    run.add_argument("--live", action="store_true", help="real time instead of simulated time")
+    run.set_defaults(handler=_run)
+
+    bench = commands.add_parser("bench", help="measure latency; needs an otherwise idle machine")
+    bench.add_argument("--data", type=Path, required=True, help="dataset root directory")
+    bench.add_argument("--category", required=True)
+    bench.add_argument("--backbones", nargs="+", default=["resnet18", "wide_resnet50_2"])
+    bench.add_argument("--parts", type=int, default=500, help="timed parts per variant")
+    bench.add_argument("--live-parts", type=int, default=120, help="parts in the real-time run")
+    bench.add_argument("--seed", type=int, default=0)
+    bench.add_argument("--out", type=Path, default=Path("docs/reports"))
+    bench.set_defaults(handler=_bench)
     return parser
 
 
