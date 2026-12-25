@@ -1,15 +1,77 @@
-"""Command line entry point. Subcommands are registered by later tasks."""
+"""LineGuard-CV command line: simulate the line and work with its data."""
 
 import argparse
+import sys
 from collections.abc import Sequence
+from pathlib import Path
+from typing import Any
+
+from pydantic import ValidationError
 
 from lineguard import __version__
+from lineguard.config import SimulatorConfig, load_config
+from lineguard.data import scan_category, summarize
+from lineguard.simulator import write_run, write_synthetic_category
+
+
+def _gen_data(args: argparse.Namespace) -> int:
+    base = write_synthetic_category(
+        root=args.out,
+        category=args.category,
+        n_train=args.n_train,
+        n_test_good=args.n_test_good,
+        n_test_per_defect=args.n_test_per_defect,
+        size=args.size,
+        seed=args.seed,
+    )
+    counts = summarize(scan_category(args.out, args.category))
+    print(f"wrote {sum(counts.values())} synthetic images to {base}: {counts}")
+    return 0
+
+
+def _simulator_config(args: argparse.Namespace) -> SimulatorConfig:
+    """Load the simulator section and apply command line overrides, with validation."""
+    config = load_config(args.config).simulator
+    overrides: dict[str, Any] = {}
+    if args.duration is not None:
+        overrides["duration_s"] = args.duration
+    if args.seed is not None:
+        overrides["seed"] = args.seed
+    return SimulatorConfig.model_validate(config.model_dump() | overrides)
+
+
+def _simulate(args: argparse.Namespace) -> int:
+    summary = write_run(_simulator_config(args), args.out, video=not args.no_video)
+    print(
+        f"wrote {summary.n_frames} frames, {summary.n_parts} parts "
+        f"({summary.n_defective} defective) to {args.out}, "
+        f"frames sha256 {summary.frames_sha256[:16]}"
+    )
+    return 0
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="lineguard", description=__doc__)
     parser.add_argument("--version", action="version", version=f"lineguard {__version__}")
-    parser.add_subparsers(dest="command")
+    commands = parser.add_subparsers(dest="command")
+
+    gen = commands.add_parser("gen-data", help="write a synthetic dataset in MVTec AD layout")
+    gen.add_argument("--out", type=Path, required=True, help="dataset root directory")
+    gen.add_argument("--category", default="synthetic_disc")
+    gen.add_argument("--seed", type=int, default=0)
+    gen.add_argument("--n-train", type=int, default=200)
+    gen.add_argument("--n-test-good", type=int, default=40)
+    gen.add_argument("--n-test-per-defect", type=int, default=25)
+    gen.add_argument("--size", type=int, default=288, help="image size in pixels")
+    gen.set_defaults(handler=_gen_data)
+
+    sim = commands.add_parser("simulate", help="record a simulated conveyor run")
+    sim.add_argument("--config", type=Path, required=True)
+    sim.add_argument("--out", type=Path, required=True, help="output directory")
+    sim.add_argument("--duration", type=float, help="override duration in seconds")
+    sim.add_argument("--seed", type=int, help="override the run seed")
+    sim.add_argument("--no-video", action="store_true")
+    sim.set_defaults(handler=_simulate)
     return parser
 
 
@@ -19,4 +81,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.command is None:
         parser.print_usage()
         return 2
-    return 0
+    try:
+        return int(args.handler(args))
+    except (FileNotFoundError, FileExistsError, ValidationError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1

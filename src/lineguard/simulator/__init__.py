@@ -8,6 +8,7 @@ from lineguard.simulator.providers import (
     PartProvider,
     SyntheticPartProvider,
 )
+from lineguard.simulator.recorder import RunSummary, build_provider, write_run
 from lineguard.simulator.scene import ConveyorSimulator, Frame, PartGT
 
 __all__ = [
@@ -18,9 +19,12 @@ __all__ = [
     "PartGT",
     "PartProvider",
     "PartSample",
+    "RunSummary",
     "SyntheticPartProvider",
     "apply_disturbance",
+    "build_provider",
     "drift_level",
     "render_part",
+    "write_run",
     "write_synthetic_category",
 ]
