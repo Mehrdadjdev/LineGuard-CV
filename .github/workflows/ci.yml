@@ -13,7 +13,7 @@ jobs:
       - uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
-      - run: uv sync --locked --group train
+      - run: uv sync --locked --all-groups
       - run: make check
       - name: Build a tiny bundle with random weights
         run: |
@@ -42,4 +42,4 @@ jobs:
       - name: Run the line without torch
         run: |
           if uv run --no-sync python -c "import torch"; then exit 1; fi
-          uv run --no-sync lineguard run --bundle artifacts/bundle --duration 10
+          uv run --no-sync lineguard run --bundle artifacts/bundle --duration 10 --audit-dir artifacts/audit

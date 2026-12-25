@@ -1,0 +1,166 @@
+"""M5 acceptance: the whole station against the simulated PLC over real OPC UA."""
+
+import json
+import threading
+import time
+import urllib.request
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import pytest
+
+pytest.importorskip("torch")
+pytest.importorskip("asyncua")
+pytest.importorskip("fastapi")
+
+from lineguard.audit import read_records
+from lineguard.config import (
+    ApiConfig,
+    AuditConfig,
+    DefectConfig,
+    DetectorConfig,
+    LineConfig,
+    SimulatorConfig,
+)
+from lineguard.detection import ClassicalDetector, Detection
+from lineguard.export.build import BuildConfig, build_line_bundle
+from lineguard.simulator import write_synthetic_category
+from lineguard.station import Station
+from tests.plc.helpers import eventually, fast_config, free_url
+
+
+@pytest.fixture(scope="module")
+def bundle(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    root = tmp_path_factory.mktemp("station")
+    write_synthetic_category(root, n_train=5, n_test_good=2, n_test_per_defect=1, size=272)
+    out = root / "bundle"
+    build_line_bundle(BuildConfig(root, "synthetic_disc", out, ratio=0.02, pretrained=False))
+    return out
+
+
+def config(tmp_path: Path, parts: int, **changes: Any) -> LineConfig:
+    port = int(free_url().rsplit(":", 1)[1].split("/")[0])
+    simulator = SimulatorConfig(
+        duration_s=1.65 + (parts - 1) + 0.2, defects=DefectConfig(rate=0.4), seed=1
+    )
+    values = {
+        "simulator": simulator,
+        "plc": fast_config(),
+        "audit": AuditConfig(root=tmp_path),
+        "api": ApiConfig(port=port),
+    }
+    return LineConfig(**(values | changes))
+
+
+def test_gate_follows_the_published_verdicts(bundle: Path, tmp_path: Path) -> None:
+    station = Station(config(tmp_path, 5), bundle, "r", live=True, plc="mock", api=True)
+    base = f"http://127.0.0.1:{station.config.api.port}"
+    seen: dict[str, Any] = {}
+
+    def look() -> None:
+        def ready() -> bool:
+            try:
+                with urllib.request.urlopen(f"{base}/status", timeout=1) as reply:
+                    seen["status"] = json.load(reply)
+                return bool(seen["status"]["counters"].get("parts", 0) >= 2)
+            except OSError:
+                return False
+
+        if eventually(ready, 10.0):
+            with urllib.request.urlopen(f"{base}/healthz", timeout=1) as reply:
+                seen["health"] = json.load(reply)
+
+    observer = threading.Thread(target=look)
+    observer.start()
+    report = station.run()
+    observer.join()
+
+    assert sorted(report.gate) == sorted(report.run.true_labels) == [0, 1, 2, 3, 4]
+    for part_id, passed in report.gate.items():
+        assert passed == (report.run.verdicts[part_id] == "OK")
+    assert report.plc["no_result_rejects"] == report.plc["unmatched_results"] == 0
+    assert report.link["acknowledged"] == 5
+    assert report.run.latency_ms["trigger_to_publish"]["p95"] < 500
+    records = read_records(tmp_path / "r")
+    nok = [k for k, v in report.run.verdicts.items() if v != "OK"]
+    assert sorted(r.part_id for r in records) == nok
+    assert all(r.delivered and r.bundle_hash and r.config_hash for r in records)
+    assert seen["health"] == {"status": "ok", "problems": {}}
+    assert seen["status"]["station_state"] == "ready"
+
+
+class _BlindFor(ClassicalDetector):
+    """Does not see the carrier while part ``victim`` crosses the camera view."""
+
+    def __init__(self, victim: int) -> None:
+        super().__init__(DetectorConfig())
+        self.victim = victim
+        self.frame = -1
+
+    def detect(self, image: np.ndarray) -> list[Detection]:
+        self.frame += 1
+        found = super().detect(image)
+        # Centre of part k at frame n, nominal belt: 480 n / 30 - 144 - 480 k.
+        x = 16 * self.frame - 144 - 480 * self.victim
+        return [d for d in found if abs((d.bbox_xyxy[0] + d.bbox_xyxy[2]) / 2 - x) > 200]
+
+
+def test_missed_part_is_rejected_and_the_others_are_not_affected(
+    bundle: Path, tmp_path: Path
+) -> None:
+    station = Station(
+        config(tmp_path, 4), bundle, "r", live=True, plc="mock", detector=_BlindFor(1)
+    )
+    report = station.run()
+    assert sorted(report.gate) == [0, 1, 2, 3]
+    assert report.gate[1] is False
+    assert report.plc["no_result_rejects"] == 1
+    assert report.run.counters["parts"] == 3
+    assert sorted(report.run.verdicts) == [0, 2, 3]
+    assert all(report.gate[k] == (v == "OK") for k, v in report.run.verdicts.items())
+
+
+def test_plc_outage_is_audited_and_the_station_recovers(bundle: Path, tmp_path: Path) -> None:
+    station = Station(config(tmp_path, 9), bundle, "r", live=True, plc="mock")
+    plc = station.plc
+    assert plc is not None
+
+    def outage() -> None:
+        eventually(lambda: station.pipeline.counters.get("parts", 0) >= 2, 15.0)
+        time.sleep(0.5)
+        plc.stop()
+        eventually(lambda: station.pipeline.counters.get("parts", 0) >= 4, 15.0)
+        time.sleep(0.5)
+        plc.start()
+
+    thread = threading.Thread(target=outage)
+    thread.start()
+    report = station.run()
+    thread.join()
+    records = {r.part_id: r for r in read_records(tmp_path / "r")}
+    lost = [k for k, r in records.items() if not r.delivered]
+    assert {2, 3} <= set(lost)
+    assert max(lost) < 8  # deliveries resumed
+    assert report.link["acknowledged"] == 9 - len(lost)
+    assert report.run.counters["parts"] == 9  # inspection never stopped
+
+
+def test_unreachable_plc_does_not_stop_the_inspection(
+    bundle: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("lineguard.station._READY_TIMEOUT_S", 0.2)
+    station = Station(config(tmp_path, 1), bundle, "r", live=True, plc=free_url())
+    report = station.run()
+    assert report.run.counters["parts"] == 1
+    assert [r.delivered for r in read_records(tmp_path / "r")] == [False]
+    assert station.health() == {"plc": "fault"}
+
+
+def test_simulated_time_without_plc(bundle: Path, tmp_path: Path) -> None:
+    line = config(tmp_path, 3)
+    reports = [Station(line, bundle, name).run() for name in ("a", "b")]
+    assert reports[0].run.verdicts == reports[1].run.verdicts
+    assert reports[0].audit["errors"] == 0
+    with pytest.raises(ValueError, match="real clock"):
+        Station(line, bundle, "c", plc="mock")

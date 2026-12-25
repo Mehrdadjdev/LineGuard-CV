@@ -2,7 +2,9 @@
 
 import argparse
 import sys
+import time
 from collections.abc import Sequence
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -99,15 +101,62 @@ def _build(args: argparse.Namespace) -> int:
 
 
 def _run(args: argparse.Namespace) -> int:
-    from lineguard.pipeline import run_line
+    from lineguard.station import Station
 
     config = load_config(args.config)
-    config = config.model_copy(update={"simulator": _simulator_config(args)})
-    report = run_line(config, args.bundle, live=args.live)
-    print(f"counters: {report.counters}")
-    print(f"against ground truth: {report.confusion}, dropped frames: {report.dropped_frames}")
-    for stage, values in report.latency_ms.items():
+    updates: dict[str, Any] = {"simulator": _simulator_config(args)}
+    if args.audit_dir is not None:
+        updates["audit"] = config.audit.model_copy(update={"root": args.audit_dir})
+    config = config.model_copy(update=updates)
+    run_id = args.run_id or datetime.now(UTC).strftime("%Y%m%dT%H%M%S.%fZ")
+    live = args.live or args.plc != "none"
+    station = Station(config, args.bundle, run_id, live=live, plc=args.plc, api=args.api)
+    report = station.run()
+    run = report.run
+    print(f"counters: {run.counters}")
+    print(f"against ground truth: {run.confusion}, dropped frames: {run.dropped_frames}")
+    if args.plc != "none":
+        print(f"PLC link: {report.link}, publish to acknowledge (ms): {report.ack_ms}")
+    if report.gate:
+        print(f"simulated reject gate: {report.gate_confusion}, PLC counters: {report.plc}")
+    print(f"audit: {report.audit} in {station.audit.run_dir}")
+    for alert in report.alerts:
+        print(f"alert: {alert}")
+    for stage, values in run.latency_ms.items():
         print(f"{stage:>20}: p50 {values['p50']:8.2f} ms   p95 {values['p95']:8.2f} ms")
+    return 0
+
+
+def _plc_mock(args: argparse.Namespace) -> int:
+    from lineguard.pipeline import MonotonicClock
+    from lineguard.plc import MockPlc
+
+    config = load_config(args.config)
+    url = config.plc.model_copy(update={"url": args.url} if args.url else {})
+    plc = MockPlc(url, MonotonicClock(system=True), config.pipeline.deadline_ms / 1e3)
+    plc.start()
+    print(f"simulated PLC at {url.url}, stop with Ctrl+C", flush=True)
+    seen = 0
+    try:
+        while True:
+            time.sleep(0.2)
+            decisions = plc.decisions
+            for decision in decisions[seen:]:
+                code = decision.result.code.name if decision.result else "no result"
+                action = "pass" if decision.passed else "REJECT"
+                print(f"part {decision.index}: {code} -> {action}", flush=True)
+            seen = len(decisions)
+    except KeyboardInterrupt:
+        return 0
+    finally:
+        plc.stop()
+
+
+def _robustness(args: argparse.Namespace) -> int:
+    from lineguard.export.robustness import run_robustness
+
+    path = run_robustness(args.bundle, args.data, args.out)
+    print(path.with_suffix(".md").read_text(encoding="utf-8"))
     return 0
 
 
@@ -123,6 +172,30 @@ def _bench(args: argparse.Namespace) -> int:
         seed=args.seed,
     )
     path = run_bench(config, args.out)
+    print(path.with_suffix(".md").read_text(encoding="utf-8"))
+    return 0
+
+
+def _detector_train(args: argparse.Namespace) -> int:
+    from lineguard.detection.train import TrainConfig, train_detector, write_training_report
+
+    config = TrainConfig(
+        out=args.out,
+        seed=args.seed,
+        train_scenes=args.scenes,
+        epochs=args.epochs,
+        device=args.device,
+    )
+    _, meta = train_detector(config)
+    path = write_training_report(config, meta, args.reports)
+    print(path.with_suffix(".md").read_text(encoding="utf-8"))
+    return 0
+
+
+def _detector_compare(args: argparse.Namespace) -> int:
+    from lineguard.detection.compare import run_comparison
+
+    path = run_comparison(args.model, args.scenes, args.seed, args.out)
     print(path.with_suffix(".md").read_text(encoding="utf-8"))
     return 0
 
@@ -187,7 +260,42 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--duration", type=float, help="override duration in seconds")
     run.add_argument("--seed", type=int, help="override the run seed")
     run.add_argument("--live", action="store_true", help="real time instead of simulated time")
+    run.add_argument(
+        "--plc",
+        default="none",
+        help="none, mock (simulated PLC in this process) or the OPC UA URL of a PLC",
+    )
+    run.add_argument("--api", action="store_true", help="serve the status API during the run")
+    run.add_argument("--audit-dir", type=Path, help="override audit.root")
+    run.add_argument("--run-id", help="name of the audit folder, default: start time")
     run.set_defaults(handler=_run)
+
+    train = commands.add_parser("detector-train", help="train the carrier detector")
+    train.add_argument("--out", type=Path, default=Path("artifacts/detector"))
+    train.add_argument("--scenes", type=int, default=1600)
+    train.add_argument("--epochs", type=int, default=8)
+    train.add_argument("--device", default="auto", choices=["auto", "cpu", "mps", "cuda"])
+    train.add_argument("--seed", type=int, default=0)
+    train.add_argument("--reports", type=Path, default=Path("docs/reports"))
+    train.set_defaults(handler=_detector_train)
+
+    compare = commands.add_parser("detector-compare", help="classical against trained detector")
+    compare.add_argument("--model", type=Path, default=Path("artifacts/detector"))
+    compare.add_argument("--scenes", type=int, default=300, help="scenes per scenario")
+    compare.add_argument("--seed", type=int, default=0)
+    compare.add_argument("--out", type=Path, default=Path("docs/reports"))
+    compare.set_defaults(handler=_detector_compare)
+
+    plc = commands.add_parser("plc-mock", help="run the simulated PLC in its own process")
+    plc.add_argument("--config", type=Path, default=Path("configs/line.default.yaml"))
+    plc.add_argument("--url", help="override plc.url")
+    plc.set_defaults(handler=_plc_mock)
+
+    robust = commands.add_parser("robustness", help="sweep lighting and blur against a bundle")
+    robust.add_argument("--bundle", type=Path, required=True)
+    robust.add_argument("--data", type=Path, required=True, help="dataset root of the bundle")
+    robust.add_argument("--out", type=Path, default=Path("docs/reports"))
+    robust.set_defaults(handler=_robustness)
 
     bench = commands.add_parser("bench", help="measure latency; needs an otherwise idle machine")
     bench.add_argument("--data", type=Path, required=True, help="dataset root directory")

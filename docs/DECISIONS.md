@@ -76,3 +76,33 @@ MVTec AD readme. Otherwise the evaluation stops with an error.
 Alternatives: a command line flag for the source; rejected because a wrong flag gives a
 wrong label again.
 Consequences: synthetic categories generated before this change must be generated again.
+
+## D-027 — An acknowledgement means "latched"
+Date: 2026-12-26 · Milestone: M5 · Replaces: detail of design section 4.7
+
+Context: the design said in one place that the PLC sets `AckSeq` when it has latched a
+result, and in another that it also does so for a result that matches no part.
+Decision: only a latched result is acknowledged. A late OK or an unmatched result gets no
+acknowledgement, so the vision station audits it as undelivered.
+Alternatives: acknowledge every received result; rejected because the audit log would then
+claim a delivery for a part that the PLC rejected.
+Consequences: a refused result costs the client the acknowledgement timeout (200 ms), which
+is far below the part spacing.
+
+## D-028 — Dependencies for the PLC link and the status API
+Date: 2026-12-26 · Milestone: M5 · Replaces: none
+
+Decision: `asyncua` in the group `plc`; `fastapi` and `uvicorn` in the group `api`;
+`httpx` in `dev`, because FastAPI's test client needs it. Metrics are written as Prometheus
+text by a short function instead of adding `prometheus-client`.
+Reasons: D-013 and D-016. asyncua is LGPL-3.0 and is used as an unmodified library.
+Consequences: the core install still runs the line without a PLC and without the API.
+
+## D-029 — Verdicts are matched to ground truth by trigger time
+Date: 2026-12-26 · Milestone: M5 · Replaces: none
+
+Context: the vision station numbers the parts it has triggered. After one missed part its
+numbers and the simulator's differ by one, and a comparison by number would blame every
+later part.
+Decision: run reports match by trigger time within the PLC's matching window, exactly as
+the PLC does. `part_id` stays the station's own number in results and audit records.

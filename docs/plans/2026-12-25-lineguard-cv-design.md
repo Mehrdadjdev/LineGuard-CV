@@ -323,7 +323,8 @@ PLC side (mock server):
    a 100 ms tolerance after the slot stamp is not latched, whatever the vision station
    believes about its own timing (NFR-01). The result is latched into the open slot whose stamp is within the matching
    window of `TriggerTimeMs`; with parts 1000 ms apart this is unambiguous. A result that
-   matches no slot increments `UnmatchedResults`. Then `AckSeq` is set.
+   matches no slot increments `UnmatchedResults`. `AckSeq` is set only when the result was
+   latched (D-027).
 3. A slot reaches the reject gate 1.0 s after its stamp. It passes only if an OK result is
    latched. NOK, UNINSPECTED and "no result" are rejected; "no result" also increments
    `NoResultRejects`. This single rule covers missed detections, lost tracks, dropped
