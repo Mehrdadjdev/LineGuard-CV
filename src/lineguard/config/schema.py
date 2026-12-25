@@ -1,0 +1,74 @@
+"""Validated, immutable configuration models. Unknown keys are errors."""
+
+from pathlib import Path
+from typing import Literal, Self
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+
+class _Model(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+
+class CameraConfig(_Model):
+    width: int = Field(default=1280, gt=0)
+    height: int = Field(default=720, gt=0)
+    fps: float = Field(default=30.0, gt=0)
+    jitter_px: float = Field(default=0.0, ge=0, description="std of per-frame camera shake")
+
+
+class BeltConfig(_Model):
+    speed_px_s: float = Field(default=480.0, gt=0)
+    pitch_px: float = Field(default=480.0, gt=0, description="distance between carrier centres")
+    carrier_size_px: int = Field(default=288, gt=0, description="outer size, frame included")
+    carrier_frame_px: int = Field(default=8, ge=0, description="light frame around the part image")
+    lane_y_px: float = 360.0
+    pos_jitter_px: float = Field(default=4.0, ge=0, description="lateral offset, uniform +/-")
+    rot_jitter_deg: float = Field(default=3.0, ge=0, description="part rotation, uniform +/-")
+
+
+class DefectConfig(_Model):
+    rate: float = Field(default=0.1, ge=0.0, le=1.0)
+
+
+class DriftConfig(_Model):
+    start_s: float = Field(default=0.0, ge=0)
+    ramp_s: float = Field(default=60.0, gt=0)
+    brightness_gain_end: float = Field(default=1.0, gt=0)
+    blur_sigma_end: float = Field(default=0.0, ge=0)
+    noise_std: float = Field(default=2.0, ge=0)
+
+
+class PartSourceConfig(_Model):
+    kind: Literal["synthetic", "dataset"] = "synthetic"
+    root: Path = Path("data/synthetic")
+    category: str = "synthetic_disc"
+
+
+class SimulatorConfig(_Model):
+    seed: int = 0
+    duration_s: float = Field(default=20.0, gt=0)
+    camera: CameraConfig = CameraConfig()
+    belt: BeltConfig = BeltConfig()
+    defects: DefectConfig = DefectConfig()
+    drift: DriftConfig = DriftConfig()
+    parts: PartSourceConfig = PartSourceConfig()
+
+    @property
+    def n_frames(self) -> int:
+        return round(self.duration_s * self.camera.fps)
+
+    @model_validator(mode="after")
+    def _check_geometry(self) -> Self:
+        belt = self.belt
+        if belt.carrier_size_px >= self.camera.height:
+            raise ValueError("belt.carrier_size_px must be smaller than camera.height")
+        if belt.pitch_px < belt.carrier_size_px:
+            raise ValueError("belt.pitch_px must be at least belt.carrier_size_px")
+        if 2 * belt.carrier_frame_px >= belt.carrier_size_px:
+            raise ValueError("belt.carrier_frame_px leaves no room for the part image")
+        return self
+
+
+class LineConfig(_Model):
+    simulator: SimulatorConfig = SimulatorConfig()
