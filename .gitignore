@@ -1,0 +1,47 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+
+# Data, models and run outputs (never committed)
+data/
+artifacts/
+runs/
+*.onnx
+*.pt
+*.pth
+*.ckpt
+*.npy
+*.npz
+
+# Generated media outside the committed docs
+*.mp4
+*.avi
+!docs/media/*.mp4
+
+# Private notes
+notes/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Editors and OS
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# Local agent settings
+.claude/settings.local.json
