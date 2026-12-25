@@ -11,6 +11,6 @@ type:
 	uv run mypy src
 
 test:
-	uv run pytest --cov=lineguard --cov-report=term-missing
+	uv run pytest --cov=lineguard --cov-report=term-missing --cov-fail-under=85
 
 check: lint type test

@@ -38,7 +38,7 @@ building only), ONNX and ONNX Runtime, asyncua, FastAPI, pytest, ruff, mypy, Doc
 
 | # | Milestone | Estimate | Tasks | Status |
 |---|---|---|---|---|
-| M1 | Foundation and simulator (test bench) | 22 U / 10 A | 01 to 08, detailed | [PENDING] |
+| M1 | Foundation and simulator (test bench) | 22 U / 10 A | 01 to 08, detailed | [DONE] |
 | M2 | Classical detection, tracking, trigger, aligned crop | 13 U / 5 A | 09 to 14, outlined | [PENDING] |
 | M3 | PatchCore anomaly model, calibration, evaluation | 21 U / 8 A | 15 to 22, outlined | [PENDING] |
 | M4 | ONNX bundle, parity, quantization, benchmark, streaming pipeline | 21 U / 8 A | 23 to 29, outlined | [PENDING] |
@@ -50,14 +50,14 @@ building only), ONNX and ONNX Runtime, asyncua, FastAPI, pytest, ruff, mypy, Doc
 
 | # | Task | Main files | SP | Status |
 |---|---|---|---|---|
-| 01 | [Repository scaffold, tooling and CI](task-01.md) | `pyproject.toml`, `Makefile`, `.github/workflows/ci.yml`, `src/lineguard/cli.py` | 3 U / 1 A | [PENDING] |
-| 02 | [Configuration schemas](task-02.md) | `src/lineguard/config/` , `configs/line.default.yaml` | 2 U / 1 A | [PENDING] |
-| 03 | [Synthetic part renderer with defect injection](task-03.md) | `src/lineguard/simulator/parts.py` | 3 U / 2 A | [PENDING] |
-| 04 | [Dataset interface and synthetic category writer](task-04.md) | `src/lineguard/data/mvtec.py`, `src/lineguard/simulator/dataset.py` | 2 U / 1 A | [PENDING] |
-| 05 | [Conveyor scene, part providers, ground truth](task-05.md) | `src/lineguard/simulator/providers.py`, `scene.py` | 5 U / 2 A | [PENDING] |
-| 06 | [Disturbances: lighting and focus drift, noise](task-06.md) | `src/lineguard/simulator/disturbance.py` | 2 U / 1 A | [PENDING] |
-| 07 | [Run recorder and CLI](task-07.md) | `src/lineguard/simulator/recorder.py`, `src/lineguard/cli.py` | 3 U / 1 A | [PENDING] |
-| 08 | [M1 exit: acceptance tests, coverage gate, hand-over](task-08.md) | `tests/acceptance/test_m1.py` | 2 U / 1 A | [PENDING] |
+| 01 | [Repository scaffold, tooling and CI](task-01.md) | `pyproject.toml`, `Makefile`, `.github/workflows/ci.yml`, `src/lineguard/cli.py` | 3 U / 1 A | [DONE] |
+| 02 | [Configuration schemas](task-02.md) | `src/lineguard/config/` , `configs/line.default.yaml` | 2 U / 1 A | [DONE] |
+| 03 | [Synthetic part renderer with defect injection](task-03.md) | `src/lineguard/simulator/parts.py` | 3 U / 2 A | [DONE] |
+| 04 | [Dataset interface and synthetic category writer](task-04.md) | `src/lineguard/data/mvtec.py`, `src/lineguard/simulator/dataset.py` | 2 U / 1 A | [DONE] |
+| 05 | [Conveyor scene, part providers, ground truth](task-05.md) | `src/lineguard/simulator/providers.py`, `scene.py` | 5 U / 2 A | [DONE] |
+| 06 | [Disturbances: lighting and focus drift, noise](task-06.md) | `src/lineguard/simulator/disturbance.py` | 2 U / 1 A | [DONE] |
+| 07 | [Run recorder and CLI](task-07.md) | `src/lineguard/simulator/recorder.py`, `src/lineguard/cli.py` | 3 U / 1 A | [DONE] |
+| 08 | [M1 exit: acceptance tests, coverage gate, hand-over](task-08.md) | `tests/acceptance/test_m1.py` | 2 U / 1 A | [DONE] |
 
 ## Task outline — M2: classical detection, tracking, trigger, aligned crop
 

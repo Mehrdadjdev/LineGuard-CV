@@ -6,13 +6,36 @@ Hand-over log between working sessions. Rules for writing it are in `AGENTS.md`.
 
 | Field | Value |
 |---|---|
-| Phase | Planning complete, implementation not started |
-| Active milestone | M1 — Foundation and simulator |
-| Next task | `docs/plans/lineguard-cv/task-01.md` |
-| Code in repository | None |
+| Phase | Implementation |
+| Active milestone | M2 — Classical detection, tracking, trigger, aligned crop |
+| Next task | Library spike, then write task files 09 to 14 |
+| Working today | `lineguard gen-data`, `lineguard simulate` |
 | Blocking items | None |
 
 ## Log
+
+### 2026-12-26 — M1: foundation and simulator
+
+**Done**
+- Tasks 01 to 08: package and CI, configuration schemas, synthetic part renderer, dataset
+  scanner and writer, conveyor scene with ground truth, drift and noise, recorder and CLI,
+  acceptance tests, network guard and coverage gate.
+
+**Verification evidence** (macOS arm64, Python 3.12.13, OpenCV 5.1.0, NumPy 2.5.5)
+- `make check`: 88 passed, 97% coverage, ruff and mypy clean.
+- `pytest tests/acceptance -m slow`: 5 passed.
+- `lineguard simulate --duration 10`: 300 frames, 10 parts, 2 defective,
+  frames sha256 `7b258795074a8adf`. The video was opened and inspected.
+
+**Deviations from the task files**
+- Surface defects (dent, stain) are placed clear of the bolt holes. The first version could
+  put a dent on a hole, which hid most of it.
+- Parts on the belt use their own seed range. With the seeds first planned, a simulated run
+  would have shown the same parts that `gen-data` writes as training images.
+
+**Next step**
+- M2: spike on contour and assignment functions, then task files 09 to 14.
+
 
 ### 2026-12-25 — Project definition and planning
 

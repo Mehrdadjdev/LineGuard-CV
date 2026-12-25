@@ -4,7 +4,8 @@ Real-time industrial visual inspection, end to end: conveyor video in, OK / NOK 
 the PLC out, with the anomaly model, the edge runtime, the health monitoring and the audit
 trail in between.
 
-> **Status: design complete, implementation starting.** No results are reported yet.
+> **Status: in development.** The simulator (test bench) works; see the roadmap. No
+> accuracy or latency results are reported yet.
 > Numbers appear in this README only when a command in this repository can regenerate them.
 
 ## What it will do
@@ -27,8 +28,7 @@ reject gate can remove bad parts.
 
 ## What is real and what is simulated
 
-This is the planned split. Nothing in this table is implemented yet; the roadmap below
-shows progress.
+This is the planned split; the roadmap below shows which parts exist today.
 
 | Part of the system | Planned as |
 |---|---|
@@ -64,11 +64,25 @@ flowchart LR
     MON --> API["Status API"]
 ```
 
+## Quick start
+
+Needs [uv](https://docs.astral.sh/uv/). No dataset download is required.
+
+```bash
+make setup
+uv run lineguard gen-data --out data/synthetic
+uv run lineguard simulate --config configs/line.default.yaml --out artifacts/sim/run0
+```
+
+The last command writes a video of the simulated belt, the ground truth of every part in
+every frame, and a summary with a hash over all raw frames. The same seed always gives the
+same hash on one machine.
+
 ## Roadmap
 
 | # | Milestone | Status |
 |---|---|---|
-| M1 | Foundation and simulator (test bench) | Planned |
+| M1 | Foundation and simulator (test bench) | Done |
 | M2 | Classical detection, tracking, trigger, aligned crop | Planned |
 | M3 | PatchCore anomaly model, threshold calibration, evaluation | Planned |
 | M4 | ONNX bundle, parity tests, quantization, latency benchmark, streaming pipeline | Planned |
