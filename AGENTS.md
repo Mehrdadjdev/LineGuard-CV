@@ -105,7 +105,8 @@ notes/              owner's private notes (gitignored)
 - Conventional Commits (`feat:`, `fix:`, `test:`, `docs:`, `chore:`, `refactor:`), one
   logical change per commit, imperative subject under 72 characters.
 - Commit messages and pull request text contain no tool or AI attribution lines.
-- Commit after each completed task and push to `origin main` when `make check` is green.
+- Work on a short-lived branch per milestone (`feat/m1-...`) and commit after each completed
+  task. When the milestone's acceptance checks pass, fast-forward `main` and push it.
   Do not force-push, open pull requests or change repository settings without an explicit
   request from the owner.
 
