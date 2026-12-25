@@ -27,6 +27,11 @@ logger = logging.getLogger(__name__)
 FloatArray = NDArray[np.float32]
 RECALL_TARGET = 0.99
 
+# Roth et al., CVPR 2022, tables S1 and S2, row "PatchCore-10%" (WideResNet-50-2, 224 px).
+PUBLISHED = {("mvtec", "metal_nut"): {"image_auroc": 1.000, "pixel_auroc": 0.984}}
+PUBLISHED_BACKBONE = "wide_resnet50_2"
+PUBLISHED_TOLERANCE = 0.02
+
 
 @dataclass(frozen=True)
 class EvaluationConfig:
@@ -209,6 +214,40 @@ def _evaluate_backbone(
     return result, ablation
 
 
+def _compare_with_paper(
+    source: DataSource, category: str, backbones: dict[str, Any], main_ratio: float
+) -> dict[str, Any] | None:
+    """QT-03: the protocol build must come within 0.02 AUROC of the published value."""
+    published = PUBLISHED.get((source, category))
+    if published is None or PUBLISHED_BACKBONE not in backbones or main_ratio != 0.1:
+        return None
+    measured = backbones[PUBLISHED_BACKBONE]["protocol"]
+    return {
+        "source": "Roth et al., CVPR 2022, tables S1 and S2, PatchCore-10%",
+        "published": published,
+        "measured": {key: measured[key] for key in published},
+        "passed": measured["image_auroc"] >= published["image_auroc"] - PUBLISHED_TOLERANCE,
+    }
+
+
+def _render_paper(comparison: dict[str, Any] | None) -> str:
+    if comparison is None:
+        return ""
+    rows = [
+        [label, comparison["published"][key], comparison["measured"][key]]
+        for label, key in (("image AUROC", "image_auroc"), ("pixel AUROC", "pixel_auroc"))
+    ]
+    verdict = "met" if comparison["passed"] else "NOT met"
+    return f"""## Comparison with the published result
+
+{markdown_table(["metric", "published", "this implementation"], rows)}
+
+Published: {comparison["source"]}. Same backbone, coreset ratio and protocol. Requirement QT-03
+(image AUROC no more than {PUBLISHED_TOLERANCE} below the published value) is {verdict}.
+
+"""
+
+
 def _interval(values: Sequence[float]) -> str:
     return f"[{values[0]:.3f}, {values[1]:.3f}]"
 
@@ -270,7 +309,7 @@ def _render(results: dict[str, Any], source: DataSource) -> str:
 
 {markdown_table(["backbone", "build", "image AUROC", "95% interval", "pixel AUROC"], ranking)}
 
-## At the deployed threshold
+{_render_paper(results["published_comparison"])}## At the deployed threshold
 
 The threshold is set on one half of the test set for {RECALL_TARGET:.0%} recall and judged on the
 other half ({any_run["n_evaluation_good"]} good, {any_run["n_evaluation_defective"]} defective).
@@ -283,9 +322,9 @@ the first split only, so compare it with the "first split" columns.{small}
                 "backbone",
                 "track",
                 "recall",
-                "95% interval",
+                "first split, 95% interval",
                 "false-reject rate",
-                "95% interval",
+                "first split, 95% interval",
                 "F1",
             ],
             thresholds,
@@ -342,6 +381,9 @@ def run_evaluation(config: EvaluationConfig, out_dir: Path) -> Path:
         "pretrained": config.pretrained,
         "backbones": backbones,
         "ablation": ablation,
+        "published_comparison": _compare_with_paper(
+            source, config.category, backbones, config.main_ratio
+        ),
     }
     command = (
         f"lineguard evaluate --data {config.root} --category {config.category} "

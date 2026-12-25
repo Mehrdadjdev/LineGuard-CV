@@ -1,0 +1,370 @@
+{
+  "command": "lineguard evaluate --data data/mvtec --category metal_nut --backbones resnet18 wide_resnet50_2 --seed 0",
+  "data_source": "mvtec",
+  "hardware": {
+    "cpu": "Apple M5",
+    "machine": "arm64",
+    "system": "Darwin"
+  },
+  "results": {
+    "ablation": [
+      {
+        "backbone": "resnet18",
+        "bank": 1724,
+        "image_auroc": 0.9965786901270772,
+        "image_auroc_ci95": [
+          0.989247311827957,
+          1.0
+        ],
+        "pixel_auroc": 0.9767478013343807,
+        "ratio": 0.01,
+        "selection": "greedy"
+      },
+      {
+        "backbone": "resnet18",
+        "bank": 17248,
+        "image_auroc": 0.998533724340176,
+        "image_auroc_ci95": [
+          0.994122678396872,
+          1.0
+        ],
+        "pixel_auroc": 0.9792374554308505,
+        "ratio": 0.1,
+        "selection": "greedy"
+      },
+      {
+        "backbone": "resnet18",
+        "bank": 43120,
+        "image_auroc": 0.9975562072336266,
+        "image_auroc_ci95": [
+          0.9902248289345064,
+          1.0
+        ],
+        "pixel_auroc": 0.9785199955045094,
+        "ratio": 0.25,
+        "selection": "greedy"
+      },
+      {
+        "backbone": "resnet18",
+        "bank": 1724,
+        "image_auroc": 0.9203323558162269,
+        "image_auroc_ci95": [
+          0.8660679374389052,
+          0.9613880742913
+        ],
+        "pixel_auroc": 0.968031306389803,
+        "ratio": 0.01,
+        "selection": "random"
+      },
+      {
+        "backbone": "wide_resnet50_2",
+        "bank": 1724,
+        "image_auroc": 0.9990224828934506,
+        "image_auroc_ci95": [
+          0.9951124144672532,
+          1.0
+        ],
+        "pixel_auroc": 0.9858086714885799,
+        "ratio": 0.01,
+        "selection": "greedy"
+      },
+      {
+        "backbone": "wide_resnet50_2",
+        "bank": 17248,
+        "image_auroc": 0.998533724340176,
+        "image_auroc_ci95": [
+          0.994122678396872,
+          1.0
+        ],
+        "pixel_auroc": 0.9862399638782583,
+        "ratio": 0.1,
+        "selection": "greedy"
+      },
+      {
+        "backbone": "wide_resnet50_2",
+        "bank": 43120,
+        "image_auroc": 0.9975562072336266,
+        "image_auroc_ci95": [
+          0.9902248289345064,
+          1.0
+        ],
+        "pixel_auroc": 0.985956151364906,
+        "ratio": 0.25,
+        "selection": "greedy"
+      },
+      {
+        "backbone": "wide_resnet50_2",
+        "bank": 1724,
+        "image_auroc": 0.9511241446725318,
+        "image_auroc_ci95": [
+          0.9051686217008797,
+          0.9833822091886608
+        ],
+        "pixel_auroc": 0.9800621975410884,
+        "ratio": 0.01,
+        "selection": "random"
+      }
+    ],
+    "backbones": {
+      "resnet18": {
+        "deployed_threshold": {
+          "f1": 0.9638610679999828,
+          "f1_ci95_rep0": [
+            0.9504950495049505,
+            1.0
+          ],
+          "false_reject_rate": 0.2909090909090909,
+          "false_reject_rate_ci95_rep0": [
+            0.0,
+            0.45454545454545453
+          ],
+          "n_calibration_defective": 45,
+          "n_evaluation_defective": 48,
+          "n_evaluation_good": 11,
+          "recall": 0.9916666666666668,
+          "recall_ci95_rep0": [
+            1.0,
+            1.0
+          ],
+          "repetitions": [
+            {
+              "f1": 0.9795918367346939,
+              "false_reject_rate": 0.18181818181818182,
+              "recall": 1.0,
+              "threshold": 1.8648405075073242
+            },
+            {
+              "f1": 0.9504950495049505,
+              "false_reject_rate": 0.45454545454545453,
+              "recall": 1.0,
+              "threshold": 1.8495318293571472
+            },
+            {
+              "f1": 0.96,
+              "false_reject_rate": 0.36363636363636365,
+              "recall": 1.0,
+              "threshold": 1.8657901287078857
+            },
+            {
+              "f1": 0.9787234042553191,
+              "false_reject_rate": 0.0,
+              "recall": 0.9583333333333334,
+              "threshold": 2.145737886428833
+            },
+            {
+              "f1": 0.9504950495049505,
+              "false_reject_rate": 0.45454545454545453,
+              "recall": 1.0,
+              "threshold": 1.8433735370635986
+            }
+          ],
+          "threshold": 1.8648405075073242
+        },
+        "deployment": {
+          "bank": 13798,
+          "image_auroc": 0.9960899315738025,
+          "image_auroc_ci95": [
+            0.9862903225806452,
+            1.0
+          ],
+          "pixel_auroc": 0.979657950146211
+        },
+        "inline": {
+          "f1": 0.9795918367346939,
+          "f1_ci95_rep0": [
+            0.9504950495049505,
+            1.0
+          ],
+          "false_reject_rate": 0.18181818181818182,
+          "false_reject_rate_ci95_rep0": [
+            0.0,
+            0.45454545454545453
+          ],
+          "image_auroc": 0.9960899315738025,
+          "image_auroc_ci95": [
+            0.9868035190615836,
+            1.0
+          ],
+          "image_auroc_gap": 0.0,
+          "n_calibration_defective": 45,
+          "n_evaluation_defective": 48,
+          "n_evaluation_good": 11,
+          "pixel_auroc": 0.9746190860898666,
+          "recall": 1.0,
+          "recall_ci95_rep0": [
+            1.0,
+            1.0
+          ],
+          "repetitions": [
+            {
+              "f1": 0.9795918367346939,
+              "false_reject_rate": 0.18181818181818182,
+              "recall": 1.0,
+              "threshold": 1.8955047130584717
+            }
+          ],
+          "threshold": 1.8955047130584717
+        },
+        "protocol": {
+          "bank": 17248,
+          "image_auroc": 0.998533724340176,
+          "image_auroc_ci95": [
+            0.994122678396872,
+            1.0
+          ],
+          "pixel_auroc": 0.9792374554308505
+        },
+        "roc_operating_points": {
+          "fpr_at_95_recall": 0.0,
+          "fpr_at_99_recall": 0.2727272727272727
+        }
+      },
+      "wide_resnet50_2": {
+        "deployed_threshold": {
+          "f1": 0.9831121687196716,
+          "f1_ci95_rep0": [
+            0.9473684210526315,
+            1.0
+          ],
+          "false_reject_rate": 0.01818181818181818,
+          "false_reject_rate_ci95_rep0": [
+            0.0,
+            0.2727272727272727
+          ],
+          "n_calibration_defective": 45,
+          "n_evaluation_defective": 48,
+          "n_evaluation_good": 11,
+          "recall": 0.9708333333333332,
+          "recall_ci95_rep0": [
+            0.9375,
+            1.0
+          ],
+          "repetitions": [
+            {
+              "f1": 0.9791666666666666,
+              "false_reject_rate": 0.09090909090909091,
+              "recall": 0.9791666666666666,
+              "threshold": 2.1982651948928833
+            },
+            {
+              "f1": 0.9787234042553191,
+              "false_reject_rate": 0.0,
+              "recall": 0.9583333333333334,
+              "threshold": 2.227500557899475
+            },
+            {
+              "f1": 0.9894736842105263,
+              "false_reject_rate": 0.0,
+              "recall": 0.9791666666666666,
+              "threshold": 2.211064100265503
+            },
+            {
+              "f1": 0.9894736842105263,
+              "false_reject_rate": 0.0,
+              "recall": 0.9791666666666666,
+              "threshold": 2.211064100265503
+            },
+            {
+              "f1": 0.9787234042553191,
+              "false_reject_rate": 0.0,
+              "recall": 0.9583333333333334,
+              "threshold": 2.227500557899475
+            }
+          ],
+          "threshold": 2.1982651948928833
+        },
+        "deployment": {
+          "bank": 13798,
+          "image_auroc": 0.9995112414467253,
+          "image_auroc_ci95": [
+            0.9970674486803519,
+            1.0
+          ],
+          "pixel_auroc": 0.9864968283443367
+        },
+        "inline": {
+          "f1": 0.9896907216494846,
+          "f1_ci95_rep0": [
+            0.9696969696969697,
+            1.0
+          ],
+          "false_reject_rate": 0.09090909090909091,
+          "false_reject_rate_ci95_rep0": [
+            0.0,
+            0.2727272727272727
+          ],
+          "image_auroc": 0.9970674486803519,
+          "image_auroc_ci95": [
+            0.989247311827957,
+            1.0
+          ],
+          "image_auroc_gap": -0.0024437927663734094,
+          "n_calibration_defective": 45,
+          "n_evaluation_defective": 48,
+          "n_evaluation_good": 11,
+          "pixel_auroc": 0.9827366456190552,
+          "recall": 1.0,
+          "recall_ci95_rep0": [
+            1.0,
+            1.0
+          ],
+          "repetitions": [
+            {
+              "f1": 0.9896907216494846,
+              "false_reject_rate": 0.09090909090909091,
+              "recall": 1.0,
+              "threshold": 2.100390672683716
+            }
+          ],
+          "threshold": 2.100390672683716
+        },
+        "protocol": {
+          "bank": 17248,
+          "image_auroc": 0.998533724340176,
+          "image_auroc_ci95": [
+            0.994122678396872,
+            1.0
+          ],
+          "pixel_auroc": 0.9862399638782583
+        },
+        "roc_operating_points": {
+          "fpr_at_95_recall": 0.0,
+          "fpr_at_99_recall": 0.045454545454545456
+        }
+      }
+    },
+    "counts": {
+      "test_defective": 93,
+      "test_good": 22,
+      "train_good": 220
+    },
+    "device": "mps",
+    "main_ratio": 0.1,
+    "pretrained": true,
+    "published_comparison": {
+      "measured": {
+        "image_auroc": 0.998533724340176,
+        "pixel_auroc": 0.9862399638782583
+      },
+      "passed": true,
+      "published": {
+        "image_auroc": 1.0,
+        "pixel_auroc": 0.984
+      },
+      "source": "Roth et al., CVPR 2022, tables S1 and S2, PatchCore-10%"
+    }
+  },
+  "seed": 0,
+  "title": "Anomaly detection: mvtec / metal_nut",
+  "versions": {
+    "numpy": "2.5.5",
+    "onnx": "1.24.0",
+    "onnxruntime": "1.32.0",
+    "opencv-python-headless": "5.1.0.95",
+    "python": "3.12.13",
+    "scikit-learn": "1.10.0",
+    "scipy": "1.18.1",
+    "timm": "1.0.32",
+    "torch": "2.16.0"
+  }
+}

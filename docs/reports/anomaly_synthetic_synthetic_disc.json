@@ -1,0 +1,359 @@
+{
+  "command": "lineguard evaluate --data data/synthetic --category synthetic_disc --backbones resnet18 wide_resnet50_2 --seed 0",
+  "data_source": "synthetic",
+  "hardware": {
+    "cpu": "Apple M5",
+    "machine": "arm64",
+    "system": "Darwin"
+  },
+  "results": {
+    "ablation": [
+      {
+        "backbone": "resnet18",
+        "bank": 1568,
+        "image_auroc": 1.0,
+        "image_auroc_ci95": [
+          0.9999999999999999,
+          1.0
+        ],
+        "pixel_auroc": 0.9955811829974688,
+        "ratio": 0.01,
+        "selection": "greedy"
+      },
+      {
+        "backbone": "resnet18",
+        "bank": 15680,
+        "image_auroc": 1.0,
+        "image_auroc_ci95": [
+          0.9999999999999999,
+          1.0
+        ],
+        "pixel_auroc": 0.9954646805056175,
+        "ratio": 0.1,
+        "selection": "greedy"
+      },
+      {
+        "backbone": "resnet18",
+        "bank": 39200,
+        "image_auroc": 1.0,
+        "image_auroc_ci95": [
+          0.9999999999999999,
+          1.0
+        ],
+        "pixel_auroc": 0.9953339606877042,
+        "ratio": 0.25,
+        "selection": "greedy"
+      },
+      {
+        "backbone": "resnet18",
+        "bank": 1568,
+        "image_auroc": 0.99625,
+        "image_auroc_ci95": [
+          0.989,
+          1.0
+        ],
+        "pixel_auroc": 0.9952415456792912,
+        "ratio": 0.01,
+        "selection": "random"
+      },
+      {
+        "backbone": "wide_resnet50_2",
+        "bank": 1568,
+        "image_auroc": 1.0,
+        "image_auroc_ci95": [
+          0.9999999999999999,
+          1.0
+        ],
+        "pixel_auroc": 0.9949809960961209,
+        "ratio": 0.01,
+        "selection": "greedy"
+      },
+      {
+        "backbone": "wide_resnet50_2",
+        "bank": 15680,
+        "image_auroc": 1.0,
+        "image_auroc_ci95": [
+          0.9999999999999999,
+          1.0
+        ],
+        "pixel_auroc": 0.9949597610124024,
+        "ratio": 0.1,
+        "selection": "greedy"
+      },
+      {
+        "backbone": "wide_resnet50_2",
+        "bank": 39200,
+        "image_auroc": 1.0,
+        "image_auroc_ci95": [
+          0.9999999999999999,
+          1.0
+        ],
+        "pixel_auroc": 0.9949883968278251,
+        "ratio": 0.25,
+        "selection": "greedy"
+      },
+      {
+        "backbone": "wide_resnet50_2",
+        "bank": 1568,
+        "image_auroc": 1.0,
+        "image_auroc_ci95": [
+          0.9999999999999999,
+          1.0
+        ],
+        "pixel_auroc": 0.9949280085966651,
+        "ratio": 0.01,
+        "selection": "random"
+      }
+    ],
+    "backbones": {
+      "resnet18": {
+        "deployed_threshold": {
+          "f1": 1.0,
+          "f1_ci95_rep0": [
+            1.0,
+            1.0
+          ],
+          "false_reject_rate": 0.0,
+          "false_reject_rate_ci95_rep0": [
+            0.0,
+            0.0
+          ],
+          "n_calibration_defective": 49,
+          "n_evaluation_defective": 51,
+          "n_evaluation_good": 20,
+          "recall": 1.0,
+          "recall_ci95_rep0": [
+            1.0,
+            1.0
+          ],
+          "repetitions": [
+            {
+              "f1": 1.0,
+              "false_reject_rate": 0.0,
+              "recall": 1.0,
+              "threshold": 1.3076340556144714
+            },
+            {
+              "f1": 1.0,
+              "false_reject_rate": 0.0,
+              "recall": 1.0,
+              "threshold": 1.3001222908496857
+            },
+            {
+              "f1": 1.0,
+              "false_reject_rate": 0.0,
+              "recall": 1.0,
+              "threshold": 1.316923826932907
+            },
+            {
+              "f1": 1.0,
+              "false_reject_rate": 0.0,
+              "recall": 1.0,
+              "threshold": 1.3003213107585907
+            },
+            {
+              "f1": 1.0,
+              "false_reject_rate": 0.0,
+              "recall": 1.0,
+              "threshold": 1.2905677556991577
+            }
+          ],
+          "threshold": 1.3076340556144714
+        },
+        "deployment": {
+          "bank": 12544,
+          "image_auroc": 1.0,
+          "image_auroc_ci95": [
+            0.9999999999999999,
+            1.0
+          ],
+          "pixel_auroc": 0.9954247536279952
+        },
+        "inline": {
+          "f1": 1.0,
+          "f1_ci95_rep0": [
+            1.0,
+            1.0
+          ],
+          "false_reject_rate": 0.0,
+          "false_reject_rate_ci95_rep0": [
+            0.0,
+            0.0
+          ],
+          "image_auroc": 1.0,
+          "image_auroc_ci95": [
+            0.9999999999999999,
+            1.0
+          ],
+          "image_auroc_gap": 0.0,
+          "n_calibration_defective": 49,
+          "n_evaluation_defective": 51,
+          "n_evaluation_good": 20,
+          "pixel_auroc": 0.9955187084238223,
+          "recall": 1.0,
+          "recall_ci95_rep0": [
+            1.0,
+            1.0
+          ],
+          "repetitions": [
+            {
+              "f1": 1.0,
+              "false_reject_rate": 0.0,
+              "recall": 1.0,
+              "threshold": 1.3177348673343658
+            }
+          ],
+          "threshold": 1.3177348673343658
+        },
+        "protocol": {
+          "bank": 15680,
+          "image_auroc": 1.0,
+          "image_auroc_ci95": [
+            0.9999999999999999,
+            1.0
+          ],
+          "pixel_auroc": 0.9954646805056175
+        },
+        "roc_operating_points": {
+          "fpr_at_95_recall": 0.0,
+          "fpr_at_99_recall": 0.0
+        }
+      },
+      "wide_resnet50_2": {
+        "deployed_threshold": {
+          "f1": 1.0,
+          "f1_ci95_rep0": [
+            1.0,
+            1.0
+          ],
+          "false_reject_rate": 0.0,
+          "false_reject_rate_ci95_rep0": [
+            0.0,
+            0.0
+          ],
+          "n_calibration_defective": 49,
+          "n_evaluation_defective": 51,
+          "n_evaluation_good": 20,
+          "recall": 1.0,
+          "recall_ci95_rep0": [
+            1.0,
+            1.0
+          ],
+          "repetitions": [
+            {
+              "f1": 1.0,
+              "false_reject_rate": 0.0,
+              "recall": 1.0,
+              "threshold": 1.3892555236816406
+            },
+            {
+              "f1": 1.0,
+              "false_reject_rate": 0.0,
+              "recall": 1.0,
+              "threshold": 1.3746874332427979
+            },
+            {
+              "f1": 1.0,
+              "false_reject_rate": 0.0,
+              "recall": 1.0,
+              "threshold": 1.3840048909187317
+            },
+            {
+              "f1": 1.0,
+              "false_reject_rate": 0.0,
+              "recall": 1.0,
+              "threshold": 1.3598432540893555
+            },
+            {
+              "f1": 1.0,
+              "false_reject_rate": 0.0,
+              "recall": 1.0,
+              "threshold": 1.3746874332427979
+            }
+          ],
+          "threshold": 1.3892555236816406
+        },
+        "deployment": {
+          "bank": 12544,
+          "image_auroc": 1.0,
+          "image_auroc_ci95": [
+            0.9999999999999999,
+            1.0
+          ],
+          "pixel_auroc": 0.9949839944298259
+        },
+        "inline": {
+          "f1": 1.0,
+          "f1_ci95_rep0": [
+            1.0,
+            1.0
+          ],
+          "false_reject_rate": 0.0,
+          "false_reject_rate_ci95_rep0": [
+            0.0,
+            0.0
+          ],
+          "image_auroc": 1.0,
+          "image_auroc_ci95": [
+            0.9999999999999999,
+            1.0
+          ],
+          "image_auroc_gap": 0.0,
+          "n_calibration_defective": 49,
+          "n_evaluation_defective": 51,
+          "n_evaluation_good": 20,
+          "pixel_auroc": 0.9953874017401158,
+          "recall": 1.0,
+          "recall_ci95_rep0": [
+            1.0,
+            1.0
+          ],
+          "repetitions": [
+            {
+              "f1": 1.0,
+              "false_reject_rate": 0.0,
+              "recall": 1.0,
+              "threshold": 1.4386401772499084
+            }
+          ],
+          "threshold": 1.4386401772499084
+        },
+        "protocol": {
+          "bank": 15680,
+          "image_auroc": 1.0,
+          "image_auroc_ci95": [
+            0.9999999999999999,
+            1.0
+          ],
+          "pixel_auroc": 0.9949597610124024
+        },
+        "roc_operating_points": {
+          "fpr_at_95_recall": 0.0,
+          "fpr_at_99_recall": 0.0
+        }
+      }
+    },
+    "counts": {
+      "test_defective": 100,
+      "test_good": 40,
+      "train_good": 200
+    },
+    "device": "mps",
+    "main_ratio": 0.1,
+    "pretrained": true,
+    "published_comparison": null
+  },
+  "seed": 0,
+  "title": "Anomaly detection: synthetic / synthetic_disc",
+  "versions": {
+    "numpy": "2.5.5",
+    "onnx": "1.24.0",
+    "onnxruntime": "1.32.0",
+    "opencv-python-headless": "5.1.0.95",
+    "python": "3.12.13",
+    "scikit-learn": "1.10.0",
+    "scipy": "1.18.1",
+    "timm": "1.0.32",
+    "torch": "2.16.0"
+  }
+}
