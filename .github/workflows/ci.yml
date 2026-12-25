@@ -13,5 +13,5 @@ jobs:
       - uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
-      - run: uv sync --locked
+      - run: uv sync --locked --group train
       - run: make check

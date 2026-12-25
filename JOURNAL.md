@@ -7,12 +7,42 @@ Hand-over log between working sessions. Rules for writing it are in `AGENTS.md`.
 | Field | Value |
 |---|---|
 | Phase | Implementation |
-| Active milestone | M3 — PatchCore anomaly model, calibration, evaluation |
-| Next task | Library spike, then `docs/plans/lineguard-cv/m3.md` |
-| Working today | `lineguard gen-data`, `simulate`, `track-eval` |
+| Active milestone | M4 — ONNX bundle, parity, quantization, benchmark, streaming pipeline |
+| Next task | `docs/plans/lineguard-cv/m4.md` |
+| Working today | `lineguard gen-data`, `simulate`, `track-eval`, `evaluate` |
 | Blocking items | None |
 
 ## Log
+
+### 2026-12-26 — M3: PatchCore, calibration, evaluation
+
+**Done**
+- Tasks 15 to 22: feature extractor, greedy coreset, exact nearest-neighbour scorer,
+  disjoint splits, threshold calibration, metrics with bootstrap intervals,
+  `lineguard evaluate` with an offline and an in-line (belt crop) track.
+- Decisions D-025 (threshold in the middle of the gap) and D-026 (a dataset must prove its
+  origin before a report names it).
+
+**Verification evidence**
+- Default test run: 200 passed (includes the first M4 tests); mypy and ruff clean.
+- M3 acceptance: 3 passed, including the comparison with the published result.
+- MVTec `metal_nut`, WideResNet-50-2, 10% coreset, 100% bank: image AUROC 0.999
+  (published 1.000), pixel AUROC 0.986 (published 0.984).
+
+**What the numbers do not show**
+- Synthetic parts are separated perfectly by every greedy variant. That confirms the
+  plumbing and says nothing about accuracy on real parts.
+- On `metal_nut` the deployed threshold rests on one defective part, and the evaluation half
+  has 11 good parts. ResNet-18 rejects 29% of good parts at that threshold, WideResNet-50-2
+  2%. AUROC hides this difference (0.996 against 1.000).
+
+**Problems found on the way**
+- The first synthetic report was labelled as MVTec data. Unknown sources are now refused.
+- A threshold placed exactly on the weakest calibration defect lost recall on new parts.
+
+**Next step**
+- M4.
+
 
 ### 2026-12-26 — M2: detection, tracking, trigger, crop
 

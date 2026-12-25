@@ -37,7 +37,7 @@ Available from the end of milestone M1 (task 01 creates them).
 
 | Command | Purpose |
 |---|---|
-| `make setup` | Create the environment with `uv sync` |
+| `make setup` | Create the environment with `uv sync --group train` |
 | `make lint` | `ruff check` and `ruff format --check` |
 | `make type` | `mypy src` |
 | `make test` | Default test run (no network, no datasets, no pretrained weights) |

@@ -40,7 +40,7 @@ building only), ONNX and ONNX Runtime, asyncua, FastAPI, pytest, ruff, mypy, Doc
 |---|---|---|---|---|
 | M1 | Foundation and simulator (test bench) | 22 U / 10 A | 01 to 08, detailed | [DONE] |
 | M2 | Classical detection, tracking, trigger, aligned crop | 13 U / 5 A | 09 to 14, outlined | [DONE] |
-| M3 | PatchCore anomaly model, calibration, evaluation | 21 U / 8 A | 15 to 22, outlined | [PENDING] |
+| M3 | PatchCore anomaly model, calibration, evaluation | 21 U / 8 A | 15 to 22, [m3.md](m3.md) | [DONE] |
 | M4 | ONNX bundle, parity, quantization, benchmark, streaming pipeline | 21 U / 8 A | 23 to 29, outlined | [PENDING] |
 | M5 | PLC integration, fail-safe, audit, monitoring, status API | 21 U / 9 A | 30 to 37, outlined | [PENDING] |
 | M6 | Trained part detector and comparison | 13 U / 5 A | 38 to 42, outlined | [PENDING] |

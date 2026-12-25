@@ -1,7 +1,7 @@
 .PHONY: setup lint type test check
 
 setup:
-	uv sync
+	uv sync --group train
 
 lint:
 	uv run ruff check .

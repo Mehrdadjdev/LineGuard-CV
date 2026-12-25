@@ -4,8 +4,7 @@ Real-time industrial visual inspection, end to end: conveyor video in, OK / NOK 
 the PLC out, with the anomaly model, the edge runtime, the health monitoring and the audit
 trail in between.
 
-> **Status: in development.** The simulator, detection and tracking work; see the roadmap.
-> No anomaly-detection results are reported yet.
+> **Status: in development.** The simulator, detection, tracking and the anomaly model work; see the roadmap.
 > Numbers appear in this README only when a command in this repository can regenerate them.
 
 ## What it will do
@@ -84,7 +83,7 @@ same hash on one machine.
 |---|---|---|
 | M1 | Foundation and simulator (test bench) | Done |
 | M2 | Classical detection, tracking, trigger, aligned crop | Done, [report](docs/reports/tracking.md) |
-| M3 | PatchCore anomaly model, threshold calibration, evaluation | Planned |
+| M3 | PatchCore anomaly model, threshold calibration, evaluation | Done, reports: [MVTec metal_nut](docs/reports/anomaly_mvtec_metal_nut.md), [synthetic](docs/reports/anomaly_synthetic_synthetic_disc.md) |
 | M4 | ONNX bundle, parity tests, quantization, latency benchmark, streaming pipeline | Planned |
 | M5 | PLC integration, fail-safe, audit log, health monitoring, status API | Planned |
 | M6 | Trained part detector, compared with the classical baseline | Planned |
