@@ -26,6 +26,17 @@ class Detector(Protocol):
     def detect(self, image: NDArray[np.uint8]) -> list[Detection]: ...
 
 
+def box_iou(a: tuple[float, ...], b: tuple[float, ...]) -> float:
+    """Intersection over union of two ``xyxy`` boxes."""
+    width = min(a[2], b[2]) - max(a[0], b[0])
+    height = min(a[3], b[3]) - max(a[1], b[1])
+    if width <= 0 or height <= 0:
+        return 0.0
+    inter = width * height
+    areas = [(c[2] - c[0]) * (c[3] - c[1]) for c in (a, b)]
+    return inter / (areas[0] + areas[1] - inter)
+
+
 def quad_angle_deg(quad: ArrayLike) -> float:
     """Rotation of the top edge against the image x axis, in degrees."""
     points = np.asarray(quad, dtype=np.float64)

@@ -78,6 +78,10 @@ class ConveyorSimulator:
         for index in range(len(self)):
             yield self._render(index)
 
+    def frame(self, index: int) -> Frame:
+        """Frame ``index`` on its own, without rendering the ones before it."""
+        return self._render(index)
+
     def render_background(self, t_s: float) -> NDArray[np.uint8]:
         """The empty belt at time ``t_s``, without camera shake or disturbances."""
         return self._background(t_s, 0.0, 0.0)
