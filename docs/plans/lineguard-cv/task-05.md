@@ -50,7 +50,9 @@ class DatasetPartProvider:
   defect type (synthetic) or the sample (dataset). The decision depends only on
   `(seed, part_id)`, never on call order.
 - `SyntheticPartProvider.get(part_id)` calls
-  `render_part(seed=seed * 1_000_003 + part_id, size=size, defect=...)`.
+  `render_part(seed=500_000_000 + seed * 1_000_000 + part_id, size=size, defect=...)`. The
+  offset keeps parts on the belt disjoint from the images `gen-data` writes, so a model is
+  never tested in-line on parts from its own memory bank.
 - `DatasetPartProvider.get(part_id)` loads the chosen image with
   `load_image(path, size=size)`; the mask is loaded the same way with nearest-neighbour
   resizing, or is all zero for a good part. `source` is the image path as a string. An

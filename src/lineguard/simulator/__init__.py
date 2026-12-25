@@ -2,5 +2,22 @@
 
 from lineguard.simulator.dataset import write_synthetic_category
 from lineguard.simulator.parts import DEFECT_TYPES, PartSample, render_part
+from lineguard.simulator.providers import (
+    DatasetPartProvider,
+    PartProvider,
+    SyntheticPartProvider,
+)
+from lineguard.simulator.scene import ConveyorSimulator, Frame, PartGT
 
-__all__ = ["DEFECT_TYPES", "PartSample", "render_part", "write_synthetic_category"]
+__all__ = [
+    "DEFECT_TYPES",
+    "ConveyorSimulator",
+    "DatasetPartProvider",
+    "Frame",
+    "PartGT",
+    "PartProvider",
+    "PartSample",
+    "SyntheticPartProvider",
+    "render_part",
+    "write_synthetic_category",
+]
