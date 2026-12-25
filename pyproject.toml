@@ -25,6 +25,12 @@ dev = [
     "types-PyYAML>=6.0",
     "pytest-xdist>=3.9.0",
 ]
+train = [
+    "scikit-learn>=1.10.0",
+    "timm>=1.0.32",
+    "torch>=2.16.0",
+    "torchvision>=0.29.2",
+]
 
 [build-system]
 requires = ["hatchling"]
@@ -62,3 +68,13 @@ plugins = ["pydantic.mypy"]
 [[tool.mypy.overrides]]
 module = ["cv2", "cv2.*", "scipy.*"]
 ignore_missing_imports = true
+
+# CPU wheels on Linux keep CI and the container small; macOS wheels are CPU/MPS anyway.
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
+torchvision = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]

@@ -7,12 +7,38 @@ Hand-over log between working sessions. Rules for writing it are in `AGENTS.md`.
 | Field | Value |
 |---|---|
 | Phase | Implementation |
-| Active milestone | M2 — Classical detection, tracking, trigger, aligned crop |
-| Next task | Library spike, then write task files 09 to 14 |
-| Working today | `lineguard gen-data`, `lineguard simulate` |
+| Active milestone | M3 — PatchCore anomaly model, calibration, evaluation |
+| Next task | Library spike, then `docs/plans/lineguard-cv/m3.md` |
+| Working today | `lineguard gen-data`, `simulate`, `track-eval` |
 | Blocking items | None |
 
 ## Log
+
+### 2026-12-26 — M2: detection, tracking, trigger, crop
+
+**Done**
+- Tasks 09 to 14: classical detector, Kalman filter, Hungarian IoU tracker, trigger line,
+  perspective cropper, report writer with provenance, `lineguard track-eval`.
+- Design corrected after a second independent review (decision D-024).
+- One plan file per milestone from here on (decision D-023).
+
+**Verification evidence**
+- `make check`: 140 passed, 94% coverage. CI green.
+- `pytest tests/acceptance -m slow -n 3`: 6 passed.
+- `docs/reports/tracking.md`: 3 scenarios of 200 parts, every part triggered once and in
+  order, no identity switches, lowest quad IoU 0.974, frame loop p95 1.1 ms.
+
+**Problems found on the way**
+- `.gitignore` contained `data/`, which also matched `src/lineguard/data`. The package was
+  missing from the repository and ruff skipped it too, because it honours `.gitignore`.
+  CI caught it. The patterns are now anchored to the repository root.
+- Drawing fresh Gaussian noise took 9 of 12 ms per simulated frame. Noise now comes from a
+  precomputed field at a random offset per frame: 3 ms per frame. Frame hashes from
+  before this change are no longer valid.
+
+**Next step**
+- M3 spike.
+
 
 ### 2026-12-26 — M1: foundation and simulator
 

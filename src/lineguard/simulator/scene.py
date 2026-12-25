@@ -140,17 +140,17 @@ class ConveyorSimulator:
         # Blur three copies and keep the middle one, so the strip tiles without a seam.
         tiled = cv2.GaussianBlur(np.hstack([noise, noise, noise]), (0, 0), 1.2)
         strip = tiled[:, camera.width : 2 * camera.width]
-        return np.clip(np.rint(strip), 0, 255).astype(np.uint8)
+        gray = np.clip(np.rint(strip), 0, 255).astype(np.uint8)
+        rail = max(1, round(0.06 * camera.height))
+        gray[:rail] = _RAIL_GRAY
+        gray[-rail:] = _RAIL_GRAY
+        return np.repeat(gray[:, :, None], 3, axis=2)
 
     def _background(self, t_s: float, dx: float, dy: float) -> NDArray[np.uint8]:
         shift = round(self._config.belt.speed_px_s * t_s + dx) % self._config.camera.width
-        gray = np.roll(self._strip, shift, axis=1)
-        rail = max(1, round(0.06 * self._config.camera.height))
-        gray[:rail] = _RAIL_GRAY
-        gray[-rail:] = _RAIL_GRAY
-        if round(dy) != 0:
-            gray = np.roll(gray, round(dy), axis=0)
-        return np.repeat(gray[:, :, None], 3, axis=2)
+        # The rails are uniform along the belt, so rolling them with the strip is harmless.
+        image = np.roll(self._strip, shift, axis=1)
+        return np.roll(image, round(dy), axis=0) if round(dy) != 0 else image
 
     def _carrier(self, part_id: int) -> _Carrier:
         carrier = self._cache.get(part_id)
