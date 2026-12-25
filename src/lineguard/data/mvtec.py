@@ -17,6 +17,9 @@ import cv2
 import numpy as np
 from numpy.typing import NDArray
 
+# Written next to generated data, so reports can never pass it off as real images.
+DATASET_MARKER = "lineguard_dataset.json"
+
 _EXTENSIONS = {".png", ".jpg", ".jpeg", ".bmp"}
 
 

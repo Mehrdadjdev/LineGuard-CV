@@ -1,0 +1,348 @@
+"""Offline and in-line evaluation of the anomaly model (design doc, section 4.2)."""
+
+import json
+import logging
+from collections.abc import Sequence
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, cast
+
+import cv2
+import numpy as np
+from numpy.typing import NDArray
+
+from lineguard.anomaly.calibration import recall_target_threshold
+from lineguard.anomaly.coreset import greedy_coreset
+from lineguard.anomaly.extractor import PatchExtractor, create_extractor, extract, pick_device
+from lineguard.anomaly.inline import capture_crops
+from lineguard.anomaly.metrics import auroc, bootstrap_interval, fpr_at_recall, threshold_metrics
+from lineguard.anomaly.scorer import Scorer, score
+from lineguard.anomaly.splits import bank_validation_split, calibration_evaluation_splits
+from lineguard.data import DATASET_MARKER, load_image, scan_category
+from lineguard.reporting import DataSource, markdown_table, write_report
+from lineguard.runtime.preprocess import PreprocessSpec, crop_mask
+
+logger = logging.getLogger(__name__)
+
+FloatArray = NDArray[np.float32]
+RECALL_TARGET = 0.99
+
+
+@dataclass(frozen=True)
+class EvaluationConfig:
+    root: Path
+    category: str
+    backbones: tuple[str, ...] = ("resnet18", "wide_resnet50_2")
+    ratios: tuple[float, ...] = (0.01, 0.1, 0.25)
+    main_ratio: float = 0.1
+    seed: int = 0
+    device: str = "auto"
+    pretrained: bool = True
+    repeats: int = 5
+    n_resamples: int = 1000
+
+
+@dataclass(frozen=True)
+class _TestSet:
+    labels: NDArray[np.int64]
+    defect_types: list[str]
+    masks: NDArray[np.uint8]  # (N, 224, 224), 0 or 1
+
+
+def detect_data_source(root: Path, category: str) -> DataSource:
+    """Generated datasets carry a marker file; anything else is taken as MVTec AD."""
+    marker = root / category / DATASET_MARKER
+    if marker.is_file():
+        return cast(DataSource, json.loads(marker.read_text(encoding="utf-8"))["data_source"])
+    return "mvtec"
+
+
+def build_bank(
+    features: FloatArray, ratio: float, seed: int, order: NDArray[np.int64] | None = None
+) -> FloatArray:
+    """Coreset memory bank from ``(images, patches, channels)`` features."""
+    flat = features.reshape(-1, features.shape[-1])
+    n_select = max(1, int(ratio * len(flat)))
+    if order is None:
+        order = greedy_coreset(flat, n_select, seed=seed)
+    return flat[order[:n_select]]
+
+
+def _load_masks(paths: Sequence[Path | None], spec: PreprocessSpec) -> NDArray[np.uint8]:
+    masks = np.zeros((len(paths), spec.crop, spec.crop), np.uint8)
+    for i, path in enumerate(paths):
+        if path is not None:
+            raw = cv2.imread(str(path), cv2.IMREAD_GRAYSCALE)
+            if raw is None:
+                raise ValueError(f"cannot read mask: {path}")
+            masks[i] = crop_mask(raw.astype(np.uint8), spec) > 0
+    return masks
+
+
+def _ranking_metrics(
+    test: _TestSet, scores: FloatArray, maps: FloatArray, config: EvaluationConfig
+) -> dict[str, Any]:
+    return {
+        "image_auroc": auroc(test.labels, scores),
+        "image_auroc_ci95": bootstrap_interval(
+            auroc, test.labels, scores, config.n_resamples, config.seed
+        ),
+        "pixel_auroc": auroc(test.masks.ravel(), maps.ravel()),
+    }
+
+
+def _deployed_metrics(
+    test: _TestSet, scores: FloatArray, config: EvaluationConfig, repeats: int
+) -> dict[str, Any]:
+    """Threshold from one half of the test set, metrics from the other half."""
+    runs = []
+    splits = calibration_evaluation_splits(test.defect_types, repeats, config.seed)
+    for calibration, evaluation in splits:
+        threshold = recall_target_threshold(
+            scores[calibration], test.labels[calibration], RECALL_TARGET
+        )
+        metrics = threshold_metrics(test.labels[evaluation], scores[evaluation], threshold)
+        runs.append({"threshold": threshold, **metrics})
+    calibration, evaluation = splits[0]
+    first = runs[0]["threshold"]
+    result: dict[str, Any] = {
+        key: float(np.mean([run[key] for run in runs]))
+        for key in ("recall", "false_reject_rate", "f1")
+    }
+    result["threshold"] = first
+    result["repetitions"] = runs
+    for key in ("recall", "false_reject_rate", "f1"):
+        result[f"{key}_ci95_rep0"] = bootstrap_interval(
+            lambda y, s, k=key: threshold_metrics(y, s, first)[k],  # type: ignore[misc]
+            test.labels[evaluation],
+            scores[evaluation],
+            config.n_resamples,
+            config.seed,
+        )
+    result["n_calibration_defective"] = int(test.labels[calibration].sum())
+    result["n_evaluation_defective"] = int(test.labels[evaluation].sum())
+    result["n_evaluation_good"] = int((test.labels[evaluation] == 0).sum())
+    return result
+
+
+class _BackboneRun:
+    """All builds of one backbone; features are extracted once and reused."""
+
+    def __init__(self, backbone: str, config: EvaluationConfig, device: str) -> None:
+        self.config = config
+        self.device = device
+        self.extractor: PatchExtractor = create_extractor(backbone, config.pretrained, config.seed)
+
+    def features(self, images: Sequence[NDArray[np.uint8]]) -> FloatArray:
+        return extract(self.extractor, images, self.device)
+
+    def evaluate(self, bank: FloatArray, features: FloatArray) -> tuple[FloatArray, FloatArray]:
+        return score(Scorer(bank), features, self.device)
+
+
+def _evaluate_backbone(
+    backbone: str,
+    config: EvaluationConfig,
+    device: str,
+    offline: tuple[list[NDArray[np.uint8]], list[NDArray[np.uint8]]],
+    inline: tuple[list[NDArray[np.uint8]], list[NDArray[np.uint8]]],
+    bank_index: list[int],
+    test: _TestSet,
+) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    run = _BackboneRun(backbone, config, device)
+    train_features, test_features = run.features(offline[0]), run.features(offline[1])
+    flat = train_features.reshape(-1, train_features.shape[-1])
+
+    # One nested selection at the largest ratio serves the whole ablation.
+    largest = max(1, int(max(*config.ratios, config.main_ratio) * len(flat)))
+    order = greedy_coreset(flat, largest, seed=config.seed)
+    ablation = []
+    protocol: dict[str, Any] = {}
+    for ratio in sorted({*config.ratios, config.main_ratio}):
+        bank = build_bank(train_features, ratio, config.seed, order)
+        metrics = _ranking_metrics(test, *run.evaluate(bank, test_features), config)
+        ablation.append(
+            {"backbone": backbone, "selection": "greedy", "ratio": ratio, "bank": len(bank)}
+            | metrics
+        )
+        if ratio == config.main_ratio:
+            protocol = metrics | {"bank": len(bank)}
+    rng = np.random.default_rng(config.seed)
+    smallest = min(config.ratios)
+    random_order = rng.choice(len(flat), size=max(1, int(smallest * len(flat))), replace=False)
+    random_bank = build_bank(train_features, smallest, config.seed, random_order)
+    ablation.append(
+        {"backbone": backbone, "selection": "random", "ratio": smallest, "bank": len(random_bank)}
+        | _ranking_metrics(test, *run.evaluate(random_bank, test_features), config)
+    )
+
+    bank = build_bank(train_features[bank_index], config.main_ratio, config.seed)
+    scores, maps = run.evaluate(bank, test_features)
+    deployment = _ranking_metrics(test, scores, maps, config) | {"bank": len(bank)}
+    result: dict[str, Any] = {
+        "protocol": protocol,
+        "deployment": deployment,
+        "roc_operating_points": {
+            "fpr_at_99_recall": fpr_at_recall(test.labels, scores, 0.99),
+            "fpr_at_95_recall": fpr_at_recall(test.labels, scores, 0.95),
+        },
+        "deployed_threshold": _deployed_metrics(test, scores, config, config.repeats),
+    }
+    del train_features, test_features, flat
+
+    line_bank = build_bank(run.features(inline[0]), config.main_ratio, config.seed)
+    line_scores, line_maps = run.evaluate(line_bank, run.features(inline[1]))
+    # Repetition 0 only: its calibration half sets the line threshold, its evaluation half
+    # is what the line is judged on.
+    result["inline"] = _ranking_metrics(test, line_scores, line_maps, config) | _deployed_metrics(
+        test, line_scores, config, repeats=1
+    )
+    result["inline"]["image_auroc_gap"] = (
+        result["inline"]["image_auroc"] - deployment["image_auroc"]
+    )
+    return result, ablation
+
+
+def _interval(values: Sequence[float]) -> str:
+    return f"[{values[0]:.3f}, {values[1]:.3f}]"
+
+
+def _render(results: dict[str, Any], source: DataSource) -> str:
+    counts = results["counts"]
+    ranking, thresholds, roc = [], [], []
+    for name, r in results["backbones"].items():
+        for label, key in (
+            ("protocol (100% bank)", "protocol"),
+            ("deployment (80% bank)", "deployment"),
+            ("in-line crops", "inline"),
+        ):
+            m = r[key]
+            ranking.append(
+                [name, label, m["image_auroc"], _interval(m["image_auroc_ci95"]), m["pixel_auroc"]]
+            )
+        for label, key in (("offline", "deployed_threshold"), ("in-line", "inline")):
+            m = r[key]
+            thresholds.append(
+                [name, label, m["recall"], _interval(m["recall_ci95_rep0"]),
+                 m["false_reject_rate"], _interval(m["false_reject_rate_ci95_rep0"]), m["f1"]]
+            )  # fmt: skip
+        points = r["roc_operating_points"]
+        roc.append([name, points["fpr_at_99_recall"], points["fpr_at_95_recall"]])
+    any_run = next(iter(results["backbones"].values()))["deployed_threshold"]
+    n_cal = any_run["n_calibration_defective"]
+    small = (
+        f" The calibration half holds {n_cal} defective parts, fewer than 100, so a 99% recall "
+        "target means zero misses and one part fixes the threshold."
+        if n_cal < 100
+        else ""
+    )
+    caveat = (
+        "These results come from generated parts with high-contrast defects. They show that "
+        "the system works end to end; they are not accuracy claims.\n\n"
+        if source == "synthetic"
+        else ""
+    )
+    ablation = markdown_table(
+        ["backbone", "selection", "ratio", "bank size", "image AUROC", "pixel AUROC"],
+        [
+            [a["backbone"], a["selection"], f"{a['ratio']:.0%}", a["bank"], a["image_auroc"],
+             a["pixel_auroc"]]
+            for a in results["ablation"]
+        ],
+    )  # fmt: skip
+    return f"""{caveat}Images: {counts["train_good"]} good for training, {
+        counts["test_good"]
+    } good and \
+{counts["test_defective"]} defective for testing. Coreset ratio {results["main_ratio"]:.0%}.
+
+## Ranking quality (full test set)
+
+{markdown_table(["backbone", "build", "image AUROC", "95% interval", "pixel AUROC"], ranking)}
+
+## At the deployed threshold
+
+The threshold is set on one half of the test set for {RECALL_TARGET:.0%} recall and judged on the
+other half ({any_run["n_evaluation_good"]} good, {any_run["n_evaluation_defective"]} defective).
+Offline values are the mean of {len(any_run["repetitions"])} random splits; intervals and in-line
+values are for the first split.{small}
+
+{
+        markdown_table(
+            [
+                "backbone",
+                "track",
+                "recall",
+                "95% interval",
+                "false-reject rate",
+                "95% interval",
+                "F1",
+            ],
+            thresholds,
+        )
+    }
+
+## ROC operating points
+
+ROC operating point, not a deployed threshold: read from the curve of the full test set
+(deployment build).
+
+{markdown_table(["backbone", "FPR at 99% recall", "FPR at 95% recall"], roc)}
+
+## Ablation: backbone and coreset ratio (protocol build)
+
+{ablation}
+"""
+
+
+def run_evaluation(config: EvaluationConfig, out_dir: Path) -> Path:
+    """Evaluate every backbone and write ``anomaly_<source>_<category>.{{json,md}}``."""
+    source = detect_data_source(config.root, config.category)
+    samples = scan_category(config.root, config.category)
+    train = [s for s in samples if s.split == "train"]
+    tests = [s for s in samples if s.split == "test"]
+    test = _TestSet(
+        labels=np.array([s.label for s in tests], np.int64),
+        defect_types=[s.defect_type for s in tests],
+        masks=_load_masks([s.mask_path for s in tests], PreprocessSpec()),
+    )
+    bank_index, _ = bank_validation_split(len(train), config.seed)
+    device = pick_device(config.device)
+    logger.info("evaluating %s/%s on %s", source, config.category, device)
+
+    offline = ([load_image(s.image_path) for s in train], [load_image(s.image_path) for s in tests])
+    crops = capture_crops([train[i] for i in bank_index] + tests, seed=config.seed)
+    inline = (crops[: len(bank_index)], crops[len(bank_index) :])
+
+    backbones: dict[str, Any] = {}
+    ablation: list[dict[str, Any]] = []
+    for backbone in config.backbones:
+        backbones[backbone], rows = _evaluate_backbone(
+            backbone, config, device, offline, inline, bank_index, test
+        )
+        ablation += rows
+    results = {
+        "counts": {
+            "train_good": len(train),
+            "test_good": int((test.labels == 0).sum()),
+            "test_defective": int(test.labels.sum()),
+        },
+        "main_ratio": config.main_ratio,
+        "device": device,
+        "pretrained": config.pretrained,
+        "backbones": backbones,
+        "ablation": ablation,
+    }
+    command = (
+        f"lineguard evaluate --data {config.root} --category {config.category} "
+        f"--backbones {' '.join(config.backbones)} --seed {config.seed}"
+    )
+    return write_report(
+        out_dir,
+        f"anomaly_{source}_{config.category}",
+        title=f"Anomaly detection: {source} / {config.category}",
+        data_source=source,
+        command=command,
+        seed=config.seed,
+        results=results,
+        body=_render(results, source),
+    )

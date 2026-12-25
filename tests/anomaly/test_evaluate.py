@@ -1,0 +1,71 @@
+import json
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+torch = pytest.importorskip("torch")
+
+from lineguard.anomaly.evaluate import EvaluationConfig, detect_data_source, run_evaluation  # noqa: E402
+from lineguard.anomaly.inline import capture_crops  # noqa: E402
+from lineguard.data import load_image, scan_category  # noqa: E402
+from lineguard.simulator import write_synthetic_category  # noqa: E402
+
+
+@pytest.fixture(scope="module")
+def root(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    path = tmp_path_factory.mktemp("data")
+    write_synthetic_category(path, n_train=6, n_test_good=4, n_test_per_defect=2, size=128)
+    return path
+
+
+def test_data_source_is_detected_not_assumed(root: Path, tmp_path: Path) -> None:
+    assert detect_data_source(root, "synthetic_disc") == "synthetic"
+    (tmp_path / "metal_nut" / "train" / "good").mkdir(parents=True)
+    assert detect_data_source(tmp_path, "metal_nut") == "mvtec"
+
+
+def test_in_line_crops_match_their_source_images(root: Path) -> None:
+    samples = scan_category(root, "synthetic_disc")[:3]
+    crops = capture_crops(samples)
+    assert len(crops) == 3
+    for sample, crop in zip(samples, crops, strict=True):
+        original = load_image(sample.image_path, size=256).astype(int)
+        others = [load_image(s.image_path, size=256).astype(int) for s in samples if s != sample]
+        own = np.abs(crop - original).mean()
+        assert own < 8
+        assert all(own < np.abs(crop - other).mean() for other in others)
+
+
+def test_evaluation_writes_a_complete_report(root: Path, tmp_path: Path) -> None:
+    config = EvaluationConfig(
+        root=root,
+        category="synthetic_disc",
+        backbones=("resnet18",),
+        ratios=(0.01, 0.1),
+        main_ratio=0.1,
+        seed=0,
+        device="cpu",
+        pretrained=False,
+        repeats=2,
+        n_resamples=20,
+    )
+    path = run_evaluation(config, tmp_path)
+    assert path.name == "anomaly_synthetic_synthetic_disc.json"
+    report = json.loads(path.read_text())
+    assert report["data_source"] == "synthetic"
+    results = report["results"]
+    assert results["counts"] == {"train_good": 6, "test_good": 4, "test_defective": 8}
+    main = results["backbones"]["resnet18"]
+    for build in ("protocol", "deployment"):
+        assert 0.0 <= main[build]["image_auroc"] <= 1.0
+        assert 0.0 <= main[build]["pixel_auroc"] <= 1.0
+        assert len(main[build]["image_auroc_ci95"]) == 2
+    assert set(main["roc_operating_points"]) == {"fpr_at_99_recall", "fpr_at_95_recall"}
+    for track in ("deployed_threshold", "inline"):
+        assert {"recall", "false_reject_rate", "f1", "threshold"} <= set(main[track])
+    assert "image_auroc" in main["inline"]
+    assert len(results["ablation"]) == 3  # two coreset ratios and the random baseline
+    text = path.with_suffix(".md").read_text()
+    assert "not accuracy claims" in text
+    assert "ROC operating point" in text

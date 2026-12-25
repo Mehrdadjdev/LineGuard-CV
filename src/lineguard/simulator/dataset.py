@@ -1,9 +1,11 @@
 """Write a synthetic category in the MVTec AD directory layout."""
 
+import json
 from pathlib import Path
 
 import cv2
 
+from lineguard.data import DATASET_MARKER
 from lineguard.simulator.parts import DEFECT_TYPES, PartSample, render_part
 
 _SEED_STRIDE = 1_000_000
@@ -30,6 +32,10 @@ def write_synthetic_category(
     base = root / category
     if base.exists() and any(base.iterdir()):
         raise FileExistsError(f"refusing to overwrite existing dataset: {base}")
+
+    base.mkdir(parents=True, exist_ok=True)
+    marker = {"data_source": "synthetic", "seed": seed, "size": size}
+    (base / DATASET_MARKER).write_text(json.dumps(marker) + "\n", encoding="utf-8")
 
     first = seed * _SEED_STRIDE
     for subset, count, offset in (

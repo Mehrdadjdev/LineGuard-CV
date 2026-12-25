@@ -62,6 +62,21 @@ def _track_eval(args: argparse.Namespace) -> int:
     return 0 if all(r.counts_match for r in results) else 1
 
 
+def _evaluate(args: argparse.Namespace) -> int:
+    from lineguard.anomaly.evaluate import EvaluationConfig, run_evaluation
+
+    config = EvaluationConfig(
+        root=args.data,
+        category=args.category,
+        backbones=tuple(args.backbones),
+        seed=args.seed,
+        device=args.device,
+    )
+    path = run_evaluation(config, args.out)
+    print(path.with_suffix(".md").read_text(encoding="utf-8"))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="lineguard", description=__doc__)
     parser.add_argument("--version", action="version", version=f"lineguard {__version__}")
@@ -90,6 +105,17 @@ def build_parser() -> argparse.ArgumentParser:
     track.add_argument("--seed", type=int, default=0)
     track.add_argument("--out", type=Path, default=Path("docs/reports"))
     track.set_defaults(handler=_track_eval)
+
+    evaluate = commands.add_parser("evaluate", help="evaluate the anomaly model on a dataset")
+    evaluate.add_argument("--data", type=Path, required=True, help="dataset root directory")
+    evaluate.add_argument("--category", required=True)
+    evaluate.add_argument(
+        "--backbones", nargs="+", default=["resnet18", "wide_resnet50_2"], metavar="NAME"
+    )
+    evaluate.add_argument("--seed", type=int, default=0)
+    evaluate.add_argument("--device", default="auto", help="auto, cpu, mps or cuda")
+    evaluate.add_argument("--out", type=Path, default=Path("docs/reports"))
+    evaluate.set_defaults(handler=_evaluate)
     return parser
 
 
