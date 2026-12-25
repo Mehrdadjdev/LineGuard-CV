@@ -1,17 +1,27 @@
 """Run the simulated line with a model bundle."""
 
+import hashlib
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from lineguard.config import LineConfig, config_hash
-from lineguard.detection import ClassicalDetector, Detector
+from lineguard.detection import Detector, build_detector
+from lineguard.detection.learned import META_FILE
 from lineguard.pipeline.clock import Clock, MonotonicClock, SimulatedClock
-from lineguard.pipeline.contracts import MemorySink, PartObserver, ResultSink
+from lineguard.pipeline.contracts import (
+    CameraFrame,
+    MemorySink,
+    PartObserver,
+    PartRecord,
+    ResultSink,
+)
 from lineguard.pipeline.orchestrator import InspectionPipeline
-from lineguard.pipeline.source import LiveFrameSource, camera_frames
-from lineguard.runtime import BundleInspector, load_bundle
+from lineguard.pipeline.source import LiveFrameSource
+from lineguard.runtime import Bundle, BundleInspector, load_bundle
 from lineguard.simulator import ConveyorSimulator, Frame, build_provider
+
+_FRAMES_PER_PART = 30  # at nominal speed; only used to skip warm-up samples
 
 
 @dataclass
@@ -22,7 +32,7 @@ class RunReport:
     latency_ms: dict[str, dict[str, float]]
     dropped_frames: int
     true_labels: dict[int, int] = field(repr=False)  # part_id to 0 good, 1 defective
-    verdicts: dict[int, str] = field(repr=False)
+    verdicts: dict[int, str] = field(repr=False)  # by ground-truth part_id
 
     @property
     def confusion(self) -> dict[str, int]:
@@ -38,83 +48,118 @@ class RunReport:
 
 
 class _VerdictLog:
-    """Sink wrapper that remembers verdicts."""
+    """Observer that remembers what was decided for each part."""
 
-    def __init__(self, sink: ResultSink) -> None:
-        self.sink = sink
-        self.verdicts: dict[int, str] = {}
+    def __init__(self) -> None:
+        self.entries: list[tuple[float, str]] = []
 
-    def publish(self, result):  # type: ignore[no-untyped-def]
-        self.verdicts[result.part_id] = result.verdict.value
-        return self.sink.publish(result)
+    def on_part_closed(self, record: PartRecord) -> None:
+        self.entries.append((record.result.t_trigger_s, record.result.verdict.value))
+
+    def by_true_part(self, arrivals: dict[int, float], tolerance_s: float) -> dict[int, str]:
+        """Verdict per ground-truth part. The station's own numbers shift after a miss."""
+        verdicts: dict[int, str] = {}
+        for t_trigger, verdict in self.entries:
+            part_id = min(arrivals, key=lambda k: abs(arrivals[k] - t_trigger), default=None)
+            if part_id is not None and abs(arrivals[part_id] - t_trigger) <= tolerance_s:
+                verdicts[part_id] = verdict
+        return dict(sorted(verdicts.items()))
 
 
-def make_detector(config: LineConfig) -> Detector:
-    return ClassicalDetector(config.vision.detector)
+def line_hash(config: LineConfig) -> str:
+    """Configuration hash. It covers the content of the trained detector, not just its path."""
+    model = config.vision.detector.model
+    if config.vision.detector.kind != "learned" or model is None:
+        return config_hash(config)
+    content = config_hash(config).encode() + (model / META_FILE).read_bytes()
+    return hashlib.sha256(content).hexdigest()[:12]
 
 
-def run_line(
+def build_pipeline(
     config: LineConfig,
-    bundle_path: Path,
+    bundle: Bundle,
+    sink: ResultSink,
+    clock: Clock,
     *,
-    live: bool = False,
-    sink: ResultSink | None = None,
     observers: Sequence[PartObserver] = (),
-    on_truth: Callable[[Frame], None] | None = None,
-    clock: Clock | None = None,
-    warmup_parts: int = 0,
-) -> RunReport:
-    """Run for ``simulator.duration_s``. Offline runs use a simulated clock and no threads."""
-    bundle = load_bundle(bundle_path)
-    inspector = BundleInspector(bundle, config.pipeline.threads)
-    log = _VerdictLog(sink or MemorySink())
-    clock = clock or (MonotonicClock() if live else SimulatedClock())
-    pipeline = InspectionPipeline(
+    threaded: bool,
+    detector: Detector | None = None,
+) -> InspectionPipeline:
+    return InspectionPipeline(
         config.vision,
         config.pipeline,
-        make_detector(config),
-        inspector,
+        detector or build_detector(config.vision.detector),
+        BundleInspector(bundle, config.pipeline.threads),
         bundle.meta.threshold,
-        log,
+        sink,
         clock,
         observers=observers,
         bundle_hash=bundle.bundle_hash,
-        config_hash=config_hash(config),
-        threaded=live,
+        config_hash=line_hash(config),
+        threaded=threaded,
     )
-    labels: dict[int, int] = {}
 
-    def remember(frame: Frame) -> None:
+
+def drive(
+    config: LineConfig,
+    pipeline: InspectionPipeline,
+    clock: Clock,
+    *,
+    live: bool,
+    on_trigger: Callable[[int, float], None] | None = None,
+    warmup_parts: int = 0,
+) -> RunReport:
+    """Send ``simulator.duration_s`` of belt through the pipeline and close it.
+
+    ``on_trigger`` is the simulated photo-eye: it gets the part number and time of every
+    part that reaches the trigger line, from ground truth and independent of the vision.
+    """
+    log = _VerdictLog()
+    pipeline.add_observer(log)
+    labels: dict[int, int] = {}
+    arrivals: dict[int, float] = {}
+
+    def photo_eye(frame: Frame, t_s: float) -> None:
         for part in frame.parts:
-            if part.cx >= config.vision.trigger_x_px:
+            if part.cx >= config.vision.trigger_x_px and part.part_id not in labels:
                 labels[part.part_id] = part.label
-        if on_truth is not None:
-            on_truth(frame)
+                arrivals[part.part_id] = t_s
+                if on_trigger is not None:
+                    on_trigger(part.part_id, t_s)
 
     simulator = ConveyorSimulator(config.simulator, build_provider(config.simulator))
-    frames = camera_frames(simulator, remember)
     dropped = 0
     try:
         if live:
-            source = LiveFrameSource(frames, clock)
-            for frame in source:
-                pipeline.process_frame(frame)
+            source = LiveFrameSource(simulator, clock, photo_eye)
+            for camera_frame in source:
+                pipeline.process_frame(camera_frame)
             dropped = source.dropped
         else:
-            for frame in frames:
+            for frame in simulator:
                 if isinstance(clock, SimulatedClock):
                     clock.advance_to(frame.t_s)
-                pipeline.process_frame(frame)
+                photo_eye(frame, frame.t_s)
+                pipeline.process_frame(CameraFrame(frame.index, frame.t_s, frame.image))
     finally:
         pipeline.close()
-    warmup = dict.fromkeys(("crop", "extract", "score", "publish", "trigger_to_publish"), 0)
-    warmup = {k: warmup_parts for k in warmup} | dict.fromkeys(
-        ("detect", "track", "frame_loop"), 30 * warmup_parts
+    per_part = ("crop", "extract", "score", "publish", "trigger_to_publish")
+    warmup = dict.fromkeys(per_part, warmup_parts) | dict.fromkeys(
+        ("detect", "track", "frame_loop"), _FRAMES_PER_PART * warmup_parts
     )
     return RunReport(
         counters=pipeline.counters,
-        latency_ms=pipeline.profiler.summary(warmup if warmup_parts else None),
+        latency_ms=pipeline.profiler.summary(warmup),
         dropped_frames=dropped,
         true_labels=labels,
-        verdicts=log.verdicts,
+        verdicts=log.by_true_part(arrivals, config.plc.match_window_s),
     )
+
+
+def run_line(
+    config: LineConfig, bundle_path: Path, *, live: bool = False, warmup_parts: int = 0
+) -> RunReport:
+    """Run without PLC, audit or monitoring; the full station is in ``lineguard.station``."""
+    clock = MonotonicClock() if live else SimulatedClock()
+    pipeline = build_pipeline(config, load_bundle(bundle_path), MemorySink(), clock, threaded=live)
+    return drive(config, pipeline, clock, live=live, warmup_parts=warmup_parts)

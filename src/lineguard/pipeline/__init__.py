@@ -14,8 +14,8 @@ from lineguard.pipeline.contracts import (
 )
 from lineguard.pipeline.orchestrator import InspectionPipeline
 from lineguard.pipeline.profiler import StageProfiler
-from lineguard.pipeline.run import RunReport, run_line
-from lineguard.pipeline.source import LiveFrameSource, camera_frames
+from lineguard.pipeline.run import RunReport, build_pipeline, drive, line_hash, run_line
+from lineguard.pipeline.source import LiveFrameSource
 
 __all__ = [
     "CameraFrame",
@@ -34,6 +34,8 @@ __all__ = [
     "SimulatedClock",
     "StageProfiler",
     "Verdict",
-    "camera_frames",
+    "build_pipeline",
+    "drive",
+    "line_hash",
     "run_line",
 ]

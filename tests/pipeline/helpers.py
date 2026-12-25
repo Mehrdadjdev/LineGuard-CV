@@ -6,7 +6,7 @@ from collections.abc import Callable
 import numpy as np
 
 from lineguard.config import DriftConfig, SimulatorConfig
-from lineguard.pipeline import CameraFrame, PartRecord, camera_frames
+from lineguard.pipeline import CameraFrame, PartRecord
 from lineguard.runtime import Inference
 from lineguard.simulator import ConveyorSimulator, SyntheticPartProvider
 
@@ -47,4 +47,4 @@ def belt(n_parts: int, seed: int = 0) -> list[CameraFrame]:
         seed=seed, duration_s=1.65 + (n_parts - 1) + 0.2, drift=DriftConfig(noise_std=0.0)
     )
     simulator = ConveyorSimulator(config, SyntheticPartProvider(seed, 0.3, 272))
-    return [f for f in camera_frames(simulator) if f.index % 3 == 0]
+    return [CameraFrame(f.index, f.t_s, f.image) for f in simulator if f.index % 3 == 0]

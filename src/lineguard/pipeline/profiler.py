@@ -2,7 +2,7 @@
 
 import threading
 import time
-from collections import defaultdict
+from collections import defaultdict, deque
 from collections.abc import Iterator
 from contextlib import contextmanager
 
@@ -10,10 +10,13 @@ from lineguard.reporting import percentiles
 
 
 class StageProfiler:
-    """Collects milliseconds per stage; safe to use from several threads."""
+    """Collects milliseconds per stage; safe to use from several threads.
 
-    def __init__(self) -> None:
-        self._samples: dict[str, list[float]] = defaultdict(list)
+    Only the latest ``max_samples`` per stage are kept, so a long run cannot fill the memory.
+    """
+
+    def __init__(self, max_samples: int = 50_000) -> None:
+        self._samples: dict[str, deque[float]] = defaultdict(lambda: deque(maxlen=max_samples))
         self._lock = threading.Lock()
 
     def record(self, stage: str, milliseconds: float) -> None:
@@ -36,5 +39,5 @@ class StageProfiler:
         """p50, p95 and p99 per stage, without the first ``warmup[stage]`` samples."""
         warmup = warmup or {}
         with self._lock:
-            kept = {k: v[warmup.get(k, 0) :] for k, v in self._samples.items()}
+            kept = {k: list(v)[warmup.get(k, 0) :] for k, v in self._samples.items()}
         return {k: percentiles(v) | {"n": len(v)} for k, v in kept.items() if v}

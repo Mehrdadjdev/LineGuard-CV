@@ -35,7 +35,10 @@ def test_live_run_gives_every_part_a_result(bundle: Path) -> None:
     assert report.latency_ms["trigger_to_publish"]["p95"] < 500
 
 
-def test_cli_run(bundle: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    assert main(["run", "--bundle", str(bundle), "--duration", "2.0"]) == 0
+def test_cli_run(bundle: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    assert (
+        main(["run", "--bundle", str(bundle), "--duration", "2.0", "--audit-dir", str(tmp_path)])
+        == 0
+    )
     assert "against ground truth" in capsys.readouterr().out
     assert main(["run", "--bundle", str(bundle / "nothing"), "--duration", "2.0"]) == 1

@@ -7,7 +7,6 @@ import pytest
 from lineguard.config import DetectorConfig, PipelineConfig, VisionConfig
 from lineguard.detection import ClassicalDetector
 from lineguard.pipeline import (
-    CameraFrame,
     InspectionPipeline,
     InspectionResult,
     LiveFrameSource,
@@ -18,6 +17,7 @@ from lineguard.pipeline import (
     StageProfiler,
     Verdict,
 )
+from lineguard.simulator import Frame
 from tests.pipeline.helpers import FakeInspector, Recorder, belt
 
 THRESHOLD = 110.0
@@ -187,8 +187,9 @@ def test_broken_observer_does_not_stop_the_line() -> None:
 
 def test_live_source_drops_frames_when_the_loop_is_busy() -> None:
     template = belt(1)[0]
-    frames = [CameraFrame(i, i * 0.01, template.image) for i in range(20)]
-    source = LiveFrameSource(frames, MonotonicClock())
+    frames = [Frame(i, i * 0.01, template.image, ()) for i in range(20)]
+    sensed: list[int] = []
+    source = LiveFrameSource(frames, MonotonicClock(), lambda f, _: sensed.append(f.index))
     seen = []
     for frame in source:
         seen.append(frame.index)
@@ -196,6 +197,7 @@ def test_live_source_drops_frames_when_the_loop_is_busy() -> None:
     assert source.dropped > 0
     assert len(seen) + source.dropped == 20
     assert seen == sorted(seen)
+    assert sensed == list(range(20))  # other sensors see every frame time
 
 
 def test_profiler_excludes_warmup() -> None:

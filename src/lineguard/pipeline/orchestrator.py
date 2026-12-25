@@ -83,6 +83,10 @@ class InspectionPipeline:
             self._worker = threading.Thread(target=self._work, name="inspection", daemon=True)
             self._worker.start()
 
+    def add_observer(self, observer: PartObserver) -> None:
+        """Add an observer before the first frame."""
+        self._observers = (*self._observers, observer)
+
     # -- frame loop ---------------------------------------------------------------
 
     def process_frame(self, frame: CameraFrame) -> None:

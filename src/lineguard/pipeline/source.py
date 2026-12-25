@@ -10,25 +10,23 @@ from lineguard.pipeline.contracts import CameraFrame
 from lineguard.simulator import Frame
 
 
-def camera_frames(
-    frames: Iterable[Frame], on_truth: Callable[[Frame], None] | None = None
-) -> Iterator[CameraFrame]:
-    """Strip the ground truth. ``on_truth`` sees the full frame, for the simulated PLC only."""
-    for frame in frames:
-        if on_truth is not None:
-            on_truth(frame)
-        yield CameraFrame(frame.index, frame.t_s, frame.image)
-
-
 class LiveFrameSource:
     """Delivers frames at their time stamps, like a free-running camera.
 
     A producer thread waits for each frame's time and offers it to the frame loop. If the
     loop is still busy with earlier frames, the new frame is dropped and counted.
+    ``on_truth`` gets every frame at its time, dropped or not: sensors other than the camera
+    do not depend on the vision station.
     """
 
-    def __init__(self, frames: Iterable[CameraFrame], clock: Clock) -> None:
+    def __init__(
+        self,
+        frames: Iterable[Frame],
+        clock: Clock,
+        on_truth: Callable[[Frame, float], None] | None = None,
+    ) -> None:
         self._frames = frames
+        self._on_truth = on_truth
         self._clock = clock
         self._slot: queue.Queue[CameraFrame | None] = queue.Queue(maxsize=1)
         self.dropped = 0
@@ -47,6 +45,8 @@ class LiveFrameSource:
             wait = due - self._clock.now()
             if wait > 0:
                 time.sleep(wait)
+            if self._on_truth is not None:
+                self._on_truth(frame, due)
             try:
                 self._slot.put_nowait(CameraFrame(frame.index, due, frame.image))
             except queue.Full:

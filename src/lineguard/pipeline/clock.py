@@ -12,10 +12,14 @@ class Clock(Protocol):
 
 
 class MonotonicClock:
-    """Real time, starting at zero."""
+    """Real time, starting at zero.
 
-    def __init__(self) -> None:
-        self._start = time.monotonic()
+    With ``system=True`` it is the raw monotonic clock of the machine. Linux and macOS count
+    it from boot, so processes on one host can compare their times.
+    """
+
+    def __init__(self, system: bool = False) -> None:
+        self._start = 0.0 if system else time.monotonic()
 
     def now(self) -> float:
         return time.monotonic() - self._start
