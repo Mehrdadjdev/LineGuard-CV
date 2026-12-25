@@ -13,6 +13,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from lineguard.config import SimulatorConfig
+from lineguard.simulator.disturbance import apply_disturbance, drift_level
 from lineguard.simulator.parts import PartSample
 from lineguard.simulator.providers import PartProvider
 
@@ -24,6 +25,7 @@ _CARRIER_FRAME_GRAY = 215
 _STREAM_BELT = 3
 _STREAM_POSE = 7
 _STREAM_SHAKE = 11
+_STREAM_NOISE = 13
 
 
 @dataclass(frozen=True)
@@ -221,4 +223,11 @@ class ConveyorSimulator:
         visible = {part.part_id for part in parts}
         for part_id in [k for k in self._cache if k not in visible]:
             del self._cache[part_id]
+        drift = self._config.drift
+        image = apply_disturbance(
+            image,
+            drift_level(t_s, drift.start_s, drift.ramp_s),
+            drift,
+            np.random.default_rng([self._config.seed, _STREAM_NOISE, index]),
+        )
         return Frame(index, t_s, image, tuple(parts))
