@@ -7,14 +7,21 @@ from numpy.typing import ArrayLike
 
 
 def recall_target_threshold(scores: ArrayLike, labels: ArrayLike, target: float) -> float:
-    """Highest threshold that still catches at least ``target`` of the defective parts."""
+    """Threshold that catches at least ``target`` of the defective calibration parts.
+
+    Every value between the last required defect and the next lower score makes the same
+    decisions on the calibration data. The midpoint of that gap is returned: a threshold
+    exactly on the weakest defect would miss any new defect that is slightly weaker.
+    """
     values, truth = np.asarray(scores, np.float64), np.asarray(labels)
     defective = np.sort(values[truth == 1])[::-1]
     if len(defective) == 0:
         raise ValueError("recall_target calibration needs defective samples")
     # The small epsilon keeps 0.99 * 100 = 99.00000000000001 from asking for 100.
     needed = max(1, math.ceil(target * len(defective) - 1e-9))
-    return float(defective[needed - 1])
+    last_required = defective[needed - 1]
+    lower = values[values < last_required]
+    return float((last_required + lower.max()) / 2 if len(lower) else last_required)
 
 
 def normal_quantile_threshold(normal_scores: ArrayLike, false_reject_rate: float) -> float:

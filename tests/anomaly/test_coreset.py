@@ -41,3 +41,16 @@ def test_invalid_sizes() -> None:
     for bad in (0, 6):
         with pytest.raises(ValueError, match="n_select"):
             greedy_coreset(points, bad)
+
+
+def test_equals_the_textbook_algorithm() -> None:
+    rng = np.random.default_rng(5)
+    points = np.concatenate([rng.normal(c, 1.0, (700, 16)) for c in (0, 4, 9)]).astype(np.float32)
+    centred = points.astype(np.float64) - points.astype(np.float64).mean(0)
+    expected = [int((centred**2).sum(1).argmin())]
+    nearest = ((centred - centred[expected[0]]) ** 2).sum(1)
+    for _ in range(299):
+        expected.append(int(nearest.argmax()))
+        nearest = np.minimum(nearest, ((centred - centred[expected[-1]]) ** 2).sum(1))
+    picked = greedy_coreset(points, 300, projection_dim=None, pool_size=64)
+    assert picked.tolist() == expected

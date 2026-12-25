@@ -169,7 +169,7 @@ Calibration modes:
 
 | Mode | Threshold rule | Status |
 |---|---|---|
-| `recall_target` | The highest threshold at which recall on the calibration half is at least the target (default 99%). | Default whenever the dataset has labelled defects (MVTec AD and the synthetic category both do) |
+| `recall_target` | Recall on the calibration half is at least the target (default 99%); placed midway between the last required defect and the next lower score (D-025). | Default whenever the dataset has labelled defects (MVTec AD and the synthetic category both do) |
 | `normal_quantile` | The empirical `1 - target` quantile of normal-validation scores, target false-reject rate 1% by default. With fewer than `1 / target` validation images the quantile is the maximum score, and the report states that the resolution is `1 / n`. | Selected explicitly; models the first day of a line with no defect samples |
 | `synthetic_defects` | As `recall_target`, with positives made by injecting procedural defects into normal-validation images and negatives being the unmodified images; evaluated on the full, untouched test set. | Stretch; no milestone depends on it |
 

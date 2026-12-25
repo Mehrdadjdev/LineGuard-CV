@@ -26,8 +26,8 @@ def test_calibration_and_evaluation_never_overlap() -> None:
     assert len({tuple(c) for c, _ in splits}) == 5
 
 
-@pytest.mark.parametrize(("target", "expected"), [(1.0, 1.0), (0.75, 2.0), (0.5, 3.0), (0.6, 2.0)])
-def test_recall_threshold_is_the_highest_that_meets_the_target(
+@pytest.mark.parametrize(("target", "expected"), [(1.0, 0.75), (0.75, 1.5), (0.5, 2.5), (0.6, 1.5)])
+def test_recall_threshold_sits_midway_below_the_last_required_defect(
     target: float, expected: float
 ) -> None:
     scores = np.array([4.0, 3.0, 2.0, 1.0, 0.5, 9.0])
@@ -35,6 +35,19 @@ def test_recall_threshold_is_the_highest_that_meets_the_target(
     threshold = recall_target_threshold(scores, labels, target)
     assert threshold == expected
     assert (scores[labels == 1] >= threshold).mean() >= target
+
+
+def test_recall_threshold_midpoint_changes_no_calibration_decision() -> None:
+    rng = np.random.default_rng(0)
+    labels = np.repeat([0, 1], 50)
+    scores = rng.normal(size=100) + 1.5 * labels
+    threshold = recall_target_threshold(scores, labels, 0.9)
+    last_required = np.sort(scores[labels == 1])[::-1][44]
+    assert np.array_equal(scores >= threshold, scores >= last_required)
+
+
+def test_recall_threshold_when_the_last_required_defect_has_the_lowest_score() -> None:
+    assert recall_target_threshold(np.array([1.0, 2.0]), np.array([1, 1]), 1.0) == 1.0
 
 
 def test_recall_threshold_needs_defects() -> None:

@@ -21,7 +21,11 @@ def root(tmp_path_factory: pytest.TempPathFactory) -> Path:
 
 def test_data_source_is_detected_not_assumed(root: Path, tmp_path: Path) -> None:
     assert detect_data_source(root, "synthetic_disc") == "synthetic"
-    (tmp_path / "metal_nut" / "train" / "good").mkdir(parents=True)
+    category = tmp_path / "metal_nut"
+    category.mkdir()
+    with pytest.raises(ValueError, match="cannot tell"):
+        detect_data_source(tmp_path, "metal_nut")
+    (category / "readme.txt").write_text("Copyright 2019 MVTec Software GmbH")
     assert detect_data_source(tmp_path, "metal_nut") == "mvtec"
 
 

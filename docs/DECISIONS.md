@@ -52,3 +52,27 @@ Decision:
 Alternatives: relying on the OPC UA server to apply a multi-node write atomically; rejected
 because this project should not depend on an implementation detail of one server.
 Consequences: design sections 3.3, 4.2, 4.5, 4.7, 4.9 and the M3 and M5 criteria changed.
+
+## D-025 — Recall threshold at the midpoint of the gap
+Date: 2026-12-26 · Milestone: M3 · Replaces: detail of D-007
+
+Context: the design asked for the highest threshold that meets the recall target on the
+calibration half. That value is the score of the weakest required defect itself. On the
+synthetic category, where good and defective scores are perfectly separated (AUROC 1.0),
+it gave a recall of 0.90 to 0.97 on the evaluation half: any defect slightly weaker than
+the weakest calibration defect was missed although the gap to the good parts was wide.
+Decision: place the threshold midway between the last required defect and the next lower
+calibration score. The decisions on the calibration data are unchanged.
+Alternatives: subtract a fixed margin; rejected because it needs one more tuned constant.
+Consequences: chosen on synthetic data, before any result on MVTec AD had been seen.
+
+## D-026 — A dataset must prove where it comes from
+Date: 2026-12-26 · Milestone: M3 · Replaces: none
+
+Context: the first evaluation run labelled synthetic images as MVTec AD, because the folder
+had been generated before the marker file existed and "no marker" was read as "MVTec".
+Decision: a report is only written when the folder carries the synthetic marker or the
+MVTec AD readme. Otherwise the evaluation stops with an error.
+Alternatives: a command line flag for the source; rejected because a wrong flag gives a
+wrong label again.
+Consequences: synthetic categories generated before this change must be generated again.

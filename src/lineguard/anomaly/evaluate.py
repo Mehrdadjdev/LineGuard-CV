@@ -50,11 +50,17 @@ class _TestSet:
 
 
 def detect_data_source(root: Path, category: str) -> DataSource:
-    """Generated datasets carry a marker file; anything else is taken as MVTec AD."""
-    marker = root / category / DATASET_MARKER
+    """Generated data carry a marker file, MVTec AD its own readme. Anything else is refused."""
+    base = root / category
+    marker, readme = base / DATASET_MARKER, base / "readme.txt"
     if marker.is_file():
         return cast(DataSource, json.loads(marker.read_text(encoding="utf-8"))["data_source"])
-    return "mvtec"
+    if readme.is_file() and "MVTec" in readme.read_text(encoding="utf-8", errors="replace"):
+        return "mvtec"
+    raise ValueError(
+        f"cannot tell where {base} comes from: neither {DATASET_MARKER} nor the MVTec AD "
+        "readme.txt is present, and a report must state its data source"
+    )
 
 
 def build_bank(
@@ -207,6 +213,11 @@ def _interval(values: Sequence[float]) -> str:
     return f"[{values[0]:.3f}, {values[1]:.3f}]"
 
 
+def _first(metrics: dict[str, Any], key: str) -> str:
+    """Value and interval of the first split."""
+    return f"{metrics['repetitions'][0][key]:.3f} {_interval(metrics[f'{key}_ci95_rep0'])}"
+
+
 def _render(results: dict[str, Any], source: DataSource) -> str:
     counts = results["counts"]
     ranking, thresholds, roc = [], [], []
@@ -223,8 +234,8 @@ def _render(results: dict[str, Any], source: DataSource) -> str:
         for label, key in (("offline", "deployed_threshold"), ("in-line", "inline")):
             m = r[key]
             thresholds.append(
-                [name, label, m["recall"], _interval(m["recall_ci95_rep0"]),
-                 m["false_reject_rate"], _interval(m["false_reject_rate_ci95_rep0"]), m["f1"]]
+                [name, label, m["recall"], _first(m, "recall"),
+                 m["false_reject_rate"], _first(m, "false_reject_rate"), m["f1"]]
             )  # fmt: skip
         points = r["roc_operating_points"]
         roc.append([name, points["fpr_at_99_recall"], points["fpr_at_95_recall"]])
@@ -263,8 +274,8 @@ def _render(results: dict[str, Any], source: DataSource) -> str:
 
 The threshold is set on one half of the test set for {RECALL_TARGET:.0%} recall and judged on the
 other half ({any_run["n_evaluation_good"]} good, {any_run["n_evaluation_defective"]} defective).
-Offline values are the mean of {len(any_run["repetitions"])} random splits; intervals and in-line
-values are for the first split.{small}
+Offline values are the mean of {len(any_run["repetitions"])} random splits. The in-line track uses
+the first split only, so compare it with the "first split" columns.{small}
 
 {
         markdown_table(
