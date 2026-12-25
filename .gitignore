@@ -14,9 +14,9 @@ htmlcov/
 coverage.xml
 
 # Data, models and run outputs (never committed)
-data/
-artifacts/
-runs/
+/data/
+/artifacts/
+/runs/
 *.onnx
 *.pt
 *.pth
@@ -30,7 +30,7 @@ runs/
 !docs/media/*.mp4
 
 # Private notes
-notes/
+/notes/
 
 # Environment and secrets
 .env
