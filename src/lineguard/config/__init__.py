@@ -2,6 +2,8 @@
 
 from lineguard.config.loader import config_hash, load_config
 from lineguard.config.schema import (
+    ApiConfig,
+    AuditConfig,
     BeltConfig,
     CameraConfig,
     CropConfig,
@@ -9,14 +11,18 @@ from lineguard.config.schema import (
     DetectorConfig,
     DriftConfig,
     LineConfig,
+    MonitoringConfig,
     PartSourceConfig,
     PipelineConfig,
+    PlcConfig,
     SimulatorConfig,
     TrackerConfig,
     VisionConfig,
 )
 
 __all__ = [
+    "ApiConfig",
+    "AuditConfig",
     "BeltConfig",
     "CameraConfig",
     "CropConfig",
@@ -24,8 +30,10 @@ __all__ = [
     "DetectorConfig",
     "DriftConfig",
     "LineConfig",
+    "MonitoringConfig",
     "PartSourceConfig",
     "PipelineConfig",
+    "PlcConfig",
     "SimulatorConfig",
     "TrackerConfig",
     "VisionConfig",

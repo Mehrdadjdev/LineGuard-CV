@@ -71,7 +71,9 @@ class SimulatorConfig(_Model):
 
 
 class DetectorConfig(_Model):
-    kind: Literal["classical"] = "classical"
+    kind: Literal["classical", "learned"] = "classical"
+    model: Path | None = Field(default=None, description="folder of the trained detector")
+    min_score: float = Field(default=0.3, gt=0, lt=1, description="trained detector only")
     carrier_size_px: float = Field(default=288.0, gt=0, description="expected outer side length")
     size_tolerance: float = Field(default=0.1, gt=0, lt=1, description="relative, per side")
 
@@ -105,7 +107,62 @@ class PipelineConfig(_Model):
     threads: int = Field(default=0, ge=0, description="ONNX Runtime threads, 0 for automatic")
 
 
+class PlcConfig(_Model):
+    """Timing of the OPC UA link; used by the vision client and by the simulated PLC."""
+
+    url: str = "opc.tcp://127.0.0.1:4840/lineguard"
+    heartbeat_period_s: float = Field(default=0.2, gt=0)
+    heartbeat_timeout_s: float = Field(default=1.0, gt=0)
+    ack_timeout_s: float = Field(default=0.2, gt=0)
+    match_window_s: float = Field(default=0.15, gt=0, description="result to part, in time")
+    late_tolerance_s: float = Field(default=0.1, ge=0, description="PLC side, after the deadline")
+    gate_delay_s: float = Field(default=1.0, gt=0, description="trigger line to reject gate")
+    scan_cycle_s: float = Field(default=0.01, gt=0)
+    reconnect_min_s: float = Field(default=0.5, gt=0)
+    reconnect_max_s: float = Field(default=4.0, gt=0)
+
+
+class AuditConfig(_Model):
+    root: Path = Path("artifacts/audit")
+    ok_sample_rate: float = Field(default=0.0, ge=0, le=1)
+    seed: int = 0
+
+
+class MonitoringConfig(_Model):
+    window_parts: int = Field(default=200, ge=2)
+    ewma_weight: float = Field(default=0.2, gt=0, le=1)
+    brightness_range: tuple[float, float] = Field(
+        default=(0.8, 1.2), description="validated range, relative to commissioning"
+    )
+    sharpness_range: tuple[float, float] = Field(
+        default=(0.5, 2.0), description="validated range, relative to commissioning"
+    )
+    expected_nok_rate: float | None = Field(
+        default=None, ge=0, le=1, description="None: take it from the first window"
+    )
+    horizon_parts: int = Field(default=2000, gt=0, description="warn this long before a limit")
+
+
+class ApiConfig(_Model):
+    host: str = "127.0.0.1"
+    port: int = Field(default=8000, gt=0, lt=65536)
+
+
 class LineConfig(_Model):
     simulator: SimulatorConfig = SimulatorConfig()
     vision: VisionConfig = VisionConfig()
     pipeline: PipelineConfig = PipelineConfig()
+    plc: PlcConfig = PlcConfig()
+    audit: AuditConfig = AuditConfig()
+    monitoring: MonitoringConfig = MonitoringConfig()
+    api: ApiConfig = ApiConfig()
+
+    @model_validator(mode="after")
+    def _check_timing(self) -> Self:
+        latest_result = self.pipeline.deadline_ms / 1e3 + self.plc.late_tolerance_s
+        if latest_result >= self.plc.gate_delay_s:
+            raise ValueError("plc.gate_delay_s must be longer than the deadline plus tolerance")
+        spacing = self.simulator.belt.pitch_px / self.simulator.belt.speed_px_s
+        if 2 * self.plc.match_window_s >= spacing:
+            raise ValueError("plc.match_window_s is too wide to tell neighbouring parts apart")
+        return self

@@ -43,7 +43,9 @@ simulator:
 # Commissioning parameters of the vision station. It never reads the simulator section.
 vision:
   detector:
-    kind: classical
+    kind: classical        # or: learned, with the folder of a trained detector in "model"
+    model: null
+    min_score: 0.3
     carrier_size_px: 288.0
     size_tolerance: 0.1
   tracker:
@@ -61,3 +63,35 @@ pipeline:
   queue_size: 2
   close_timeout_s: 2.0
   threads: 0
+
+# OPC UA link. Used by the vision client and by the simulated PLC.
+plc:
+  url: opc.tcp://127.0.0.1:4840/lineguard
+  heartbeat_period_s: 0.2
+  heartbeat_timeout_s: 1.0
+  ack_timeout_s: 0.2
+  match_window_s: 0.15
+  late_tolerance_s: 0.1
+  gate_delay_s: 1.0
+  scan_cycle_s: 0.01
+  reconnect_min_s: 0.5
+  reconnect_max_s: 4.0
+
+# NOK, UNINSPECTED and undelivered parts are always recorded.
+audit:
+  root: artifacts/audit
+  ok_sample_rate: 0.0
+  seed: 0
+
+# Statistics per window of parts. Ranges are relative to the first window.
+monitoring:
+  window_parts: 200
+  ewma_weight: 0.2
+  brightness_range: [0.8, 1.2]
+  sharpness_range: [0.5, 2.0]
+  expected_nok_rate: null
+  horizon_parts: 2000
+
+api:
+  host: 127.0.0.1
+  port: 8000
