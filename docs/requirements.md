@@ -37,7 +37,7 @@ rig) and is the only way faults such as lighting decay, defocus or a PLC outage 
 | FR-05 | Publish `part_id`, result, score and trigger timestamp to the PLC over OPC UA using a handshake (result ready / acknowledged). Each part is published at most once. |
 | FR-06 | Fail safe. (a) A part whose inspection does not complete before the decision deadline, or that cannot be queued, is published as `UNINSPECTED`. (b) The PLC rejects every part that is NOK, UNINSPECTED, or that reaches the reject gate with no result latched for it, whatever the reason (missed detection, lost track, communication loss, vision station down). |
 | FR-07 | Exchange heartbeats with the PLC in both directions. Each side detects the loss of the other's heartbeat and raises a fault state or alarm. |
-| FR-08 | Write an audit record for every NOK and UNINSPECTED part: crop image, JSON metadata that identifies the model bundle and configuration used, and the heatmap overlay when inference completed. |
+| FR-08 | Write an audit record for every part that is NOK, UNINSPECTED or not acknowledged by the PLC: crop image, JSON metadata that identifies the model bundle and configuration used, and the heatmap overlay when inference completed. |
 | FR-09 | Monitor station health while running: anomaly-score distribution shift, image brightness and sharpness, and NOK-rate trend; raise alerts with warning and critical severity. |
 | FR-10 | Estimate the number of parts remaining until a monitored image-quality signal leaves its validated range (predictive-maintenance signal for illumination and focus). |
 | FR-11 | Expose read-only status and metrics over HTTP. |

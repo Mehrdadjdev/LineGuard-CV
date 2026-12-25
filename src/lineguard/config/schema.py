@@ -70,5 +70,34 @@ class SimulatorConfig(_Model):
         return self
 
 
+class DetectorConfig(_Model):
+    kind: Literal["classical"] = "classical"
+    carrier_size_px: float = Field(default=288.0, gt=0, description="expected outer side length")
+    size_tolerance: float = Field(default=0.1, gt=0, lt=1, description="relative, per side")
+
+
+class TrackerConfig(_Model):
+    min_hits: int = Field(default=3, ge=1)
+    max_age: int = Field(default=5, ge=0, description="missed frames before a track is dropped")
+    iou_gate: float = Field(default=0.3, ge=0, le=1)
+
+
+class CropConfig(_Model):
+    size_px: int = Field(default=256, gt=0)
+    frame_ratio: float = Field(
+        default=8 / 288, ge=0, lt=0.5, description="carrier frame width / carrier size"
+    )
+
+
+class VisionConfig(_Model):
+    """Commissioning parameters of the vision station, independent of the simulator."""
+
+    detector: DetectorConfig = DetectorConfig()
+    tracker: TrackerConfig = TrackerConfig()
+    trigger_x_px: float = 640.0
+    crop: CropConfig = CropConfig()
+
+
 class LineConfig(_Model):
     simulator: SimulatorConfig = SimulatorConfig()
+    vision: VisionConfig = VisionConfig()

@@ -50,6 +50,18 @@ def _simulate(args: argparse.Namespace) -> int:
     return 0
 
 
+def _track_eval(args: argparse.Namespace) -> int:
+    from lineguard.tracking.evaluate import run_tracking_report
+
+    results = run_tracking_report(args.parts, args.seed, args.out)
+    for r in results:
+        print(
+            f"{r.name}: {len(r.triggered_ids)}/{r.n_parts} parts triggered, "
+            f"{r.identity_switches} identity switches, quad IoU min {r.quad_iou_min:.3f}"
+        )
+    return 0 if all(r.counts_match for r in results) else 1
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="lineguard", description=__doc__)
     parser.add_argument("--version", action="version", version=f"lineguard {__version__}")
@@ -72,6 +84,12 @@ def build_parser() -> argparse.ArgumentParser:
     sim.add_argument("--seed", type=int, help="override the run seed")
     sim.add_argument("--no-video", action="store_true")
     sim.set_defaults(handler=_simulate)
+
+    track = commands.add_parser("track-eval", help="score tracking against ground truth")
+    track.add_argument("--parts", type=int, default=200, help="parts per scenario")
+    track.add_argument("--seed", type=int, default=0)
+    track.add_argument("--out", type=Path, default=Path("docs/reports"))
+    track.set_defaults(handler=_track_eval)
     return parser
 
 

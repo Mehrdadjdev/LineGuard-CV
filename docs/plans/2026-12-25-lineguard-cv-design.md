@@ -122,6 +122,12 @@ With 288 px carriers the image area is 272 px, so the 224 px model input is neve
 
 The gap between the two tracks is reported; it measures what the acquisition chain costs.
 
+Two kinds of model follow from this. The *offline* models (section 4.2) are evaluated and
+never run the line. The *line bundle* is the one that is exported, benchmarked and used by
+`lineguard run`, `make demo` and the PLC integration: its bank, its threshold and its
+normal-validation scores all come from in-line crops, so drift monitoring compares crops
+with crops.
+
 ## 4. Key algorithms
 
 ### 4.1 Anomaly model (PatchCore, implemented in this repository)
@@ -153,11 +159,11 @@ Two model builds per dataset category:
 | Build | Bank images | Used for |
 |---|---|---|
 | Protocol build | 100% of `train/good` | Threshold-free metrics on the full test set (image and pixel AUROC). This is the standard protocol and the only build compared with published results (QT-03). |
-| Deployment build | 80% of `train/good` (seeded split). The other 20% is the normal-validation set. | Threshold calibration, the exported bundle, the in-line track. Its AUROC on the full test set is also reported. |
+| Deployment build | 80% of `train/good` (seeded split). The other 20% is the normal-validation set. | Threshold-dependent offline metrics. The line bundle uses the same split, applied to in-line crops. Its AUROC on the full test set is also reported. |
 
 Threshold-dependent metrics use the deployment build and a stratified 50/50 split of
 `test/*` into a calibration half and an evaluation half, repeated 5 times with seeds
-`seed` to `seed + 4`. Repetition 0 defines the threshold written to the bundle.
+`seed` to `seed + 4`. For the line bundle, repetition 0 defines the threshold that ships.
 
 Calibration modes:
 
@@ -223,7 +229,7 @@ A model bundle is a directory:
 | File | Content |
 |---|---|
 | `extractor.onnx` | Backbone and feature aggregation; FP32 or INT8 |
-| `scorer.onnx` | Memory bank as an initializer, nearest-neighbour distance, upsampling, Gaussian convolution; FP32. Operators: MatMul, ReduceSum, ReduceMin, Max, Sqrt, Resize, Conv and arithmetic. |
+| `scorer.onnx` | Memory bank as an initializer, nearest-neighbour distance, upsampling, Gaussian convolution; FP32. Operators: MatMul, ReduceSum, ReduceMin, Max, Sqrt, Resize, ReduceMax, Conv and arithmetic. |
 | `bundle.json` | Preprocessing parameters, backbone name, coreset ratio, threshold, calibration mode, the normal-validation scores (the reference sample for drift monitoring), SHA-256 of both graphs, creation command, seed, library versions, data source |
 
 The bundle hash is the SHA-256 of the two graph files and of the canonical JSON of
@@ -279,7 +285,7 @@ OPC UA address space under `LineGuard/Station1`:
 | `Result` | Byte | Vision | 0 none, 1 OK, 2 NOK, 3 UNINSPECTED |
 | `Score` | Float | Vision | Anomaly score |
 | `TriggerTimeMs` | UInt64 | Vision | Trigger time of the part, in milliseconds on the line clock |
-| `ResultSeq` | UInt32 | Vision | Incremented to mark the result as ready |
+| `ResultSeq` | UInt32 | Vision | Two-phase counter: odd while the fields are being written, even when the result is ready |
 | `AckSeq` | UInt32 | PLC | Set to `ResultSeq` when the PLC has latched the result |
 | `StationState` | Byte | Vision | 0 init, 1 ready, 2 fault |
 | `PlcAlarm` | Byte | PLC | 0 none, 1 vision heartbeat lost |
@@ -292,8 +298,9 @@ sides, acknowledgement timeout 200 ms, result matching window 150 ms, reconnect 
 
 Vision side (client):
 
-1. The four result fields and the incremented `ResultSeq` are written in one OPC UA write
-   request. The decision deadline (500 ms) ends at this write.
+1. The client sets `ResultSeq` to the next odd value, writes the four result fields, then
+   sets `ResultSeq` to the next even value. The decision deadline (500 ms) ends at this
+   last write.
 2. The client then waits for `AckSeq == ResultSeq` up to the acknowledgement timeout. It
    does not start the next write before the acknowledgement or the timeout. A timeout is
    counted and recorded in the audit record (`delivered = false`); the station continues.
@@ -310,9 +317,11 @@ PLC side (mock server):
    photo-eye at the trigger line, driven by simulator ground truth, opens a slot in a
    shift register for every part and stamps it with the line-clock time. (On a real line
    the slot would be stamped with an encoder count.)
-2. When `ResultSeq` changes, the PLC reads the result fields, reads `ResultSeq` again and
-   repeats the read if it changed in between (a sequence lock, so a torn read cannot be
-   latched). The result is latched into the open slot whose stamp is within the matching
+2. When `ResultSeq` changes to an even value, the PLC reads the result fields, reads
+   `ResultSeq` again and discards the read if it changed in between (a sequence lock, so a
+   torn read cannot be latched). An OK that arrives later than the decision deadline plus
+   a 100 ms tolerance after the slot stamp is not latched, whatever the vision station
+   believes about its own timing (NFR-01). The result is latched into the open slot whose stamp is within the matching
    window of `TriggerTimeMs`; with parts 1000 ms apart this is unambiguous. A result that
    matches no slot increments `UnmatchedResults`. Then `AckSeq` is set.
 3. A slot reaches the reject gate 1.0 s after its stamp. It passes only if an OK result is
@@ -351,9 +360,14 @@ focus drift, and nothing broader is claimed.
 
 ### 4.9 Audit log
 
+Audited parts are: every NOK part, every UNINSPECTED part, every part whose result was not
+acknowledged by the PLC (whatever the result), and sampled OK parts.
+
 `artifacts/audit/<run_id>/<part_id>/` holds `record.json`, `crop.png`, and `heatmap.png`
-when inference completed (NOK parts, and UNINSPECTED parts with a late result). In
-`record.json` the heatmap field is null otherwise. A record directory is written under a
+when inference completed. In `record.json` the heatmap field is null otherwise. A part is
+recorded once, when it is closed: its delivery outcome is known (acknowledged, timed out
+or undeliverable) and, if it was published as UNINSPECTED because of the deadline, its
+worker has finished or 2 s have passed. A record directory is written under a
 temporary name and renamed into place, so it is either complete or absent. After the
 rename one line is appended to `artifacts/audit/<run_id>/index.jsonl`. The directories are
 the source of truth: `rebuild_index()` recreates the index from them.
@@ -444,12 +458,13 @@ not accuracy claims. A gate may change only through an entry in `docs/DECISIONS.
 - Detect and track latency p50 and p95 are written to a report.
 
 **M3**
-- Coreset selection on a fixed 2-D toy set returns the hand-computed points; float32 patch scores match a float64 NumPy brute-force reference within a relative tolerance of 1e-3 and an absolute tolerance of 1e-4; repeated builds with one seed give identical banks.
+- Coreset selection on a fixed 2-D toy set returns the hand-computed points; float32 patch scores match a float64 NumPy brute-force reference within a relative tolerance of 1e-3 and an absolute tolerance of 1e-2 (float32 loses precision near zero distance); repeated builds with one seed give identical banks.
 - A test asserts that calibration and evaluation index sets are disjoint for every repetition, and that the in-line protocol uses no image twice.
 - On the synthetic category with pretrained ResNet-18 (`weights` marker), image AUROC of the protocol build is at least 0.95. Synthetic defects are high-contrast by construction, so a lower value indicates a defect in the code.
-- `lineguard evaluate` writes `docs/reports/anomaly_<dataset>_<category>.json` and `.md` containing: `data_source`; image and pixel AUROC for both builds; recall, false-reject rate and F1 at the deployed threshold on the evaluation half (mean of 5 repetitions, bootstrap interval); ROC operating points at 99% and 95% recall; sample counts; seed; command; library versions. A test checks that the required fields, `data_source` included, are present (QT-04).
+- `lineguard evaluate` writes `docs/reports/anomaly_<dataset>_<category>.json` and `.md` containing: `data_source`; image and pixel AUROC for both builds; recall, false-reject rate and F1 at the deployed threshold on the evaluation half (mean of 5 repetitions, bootstrap interval); ROC operating points at 99% and 95% recall; sample counts; seed; command; library versions. All reports go through one writer that refuses a report without a valid `data_source` (QT-04).
 - QT-03: the MVTec AD `metal_nut` report with WideResNet-50-2 and 10% coreset records the published PatchCore image AUROC with its table number, and the measured protocol-build AUROC is no more than 0.02 below it. A miss keeps M3 open until it is resolved by a fix or by a `docs/DECISIONS.md` entry that explains the deviation.
-- NFR-05: on 20 seeded synthetic images, image scores from a CPU build and an MPS build agree within a relative tolerance of 1e-3 (run locally, `weights` marker).
+- NFR-05: on 20 seeded synthetic images, image scores from a CPU build and an MPS build agree within a relative tolerance of 1e-3 (run locally, `weights` marker). Coreset selection always runs on the CPU, so both builds select by the same arithmetic.
+- The in-line report (`docs/reports/inline_<dataset>_<category>`) gives the same metrics for the line model on belt crops, next to the offline figures, and the gap between them.
 - A backbone and coreset-ratio ablation table is generated.
 
 **M4**
@@ -466,10 +481,11 @@ not accuracy claims. A gate may change only through an entry in `docs/DECISIONS.
 **M5** (PLC tests use the in-process mock server)
 - Every inspected part produces exactly one acknowledged result with the matching `part_id` and `TriggerTimeMs`, and the mock PLC rejects exactly the NOK and UNINSPECTED parts at the gate.
 - With detections suppressed for one chosen part, that part is rejected at the gate and `NoResultRejects` increases by exactly one; no other part is affected.
-- Stopping the vision heartbeat sets `PlcAlarm` to 1 within the heartbeat timeout plus one period, and every part arriving at the gate afterwards is rejected.
+- Stopping the whole vision client sets `PlcAlarm` to 1 within the heartbeat timeout plus one period, and every part that had no OK latched before the stop is rejected at the gate.
+- An OK written later than the deadline plus tolerance is not latched and the part is rejected (NFR-01).
 - Stopping the server makes the client report `fault` within the heartbeat timeout plus one period; every part triggered during the outage has an audit record with `delivered = false`; after the server restarts the client is `ready` again within 5 s and the next result is acknowledged.
 - A result written while the previous one is unacknowledged is never latched torn: a test that interleaves writes and reads asserts that every latched record equals one written record.
-- NOK and UNINSPECTED parts each have a record directory with `record.json` and `crop.png`; `record.json` validates against the schema and carries bundle and configuration hashes; `heatmap.png` exists exactly when inference completed. With OK sampling at 0, the `index.jsonl` line count equals the number of NOK plus UNINSPECTED parts, and `rebuild_index()` reproduces the file.
+- NOK and UNINSPECTED parts each have a record directory with `record.json` and `crop.png`; `record.json` validates against the schema and carries bundle and configuration hashes; `heatmap.png` exists exactly when inference completed. With OK sampling at 0, the `index.jsonl` line count equals the number of parts that are NOK, UNINSPECTED or undelivered, and `rebuild_index()` reproduces the file.
 - Monitoring, on seeded inputs: a brightness ramp to 0.6 raises the brightness alert no later than 2 windows after the first window whose true gain (from the simulator) is outside the validated range; a blur ramp does the same for sharpness; a score stream shifted by one reference standard deviation raises the score alert within 2 windows; a NOK-rate step from 10% to 30% raises the rate alert within 2 windows; a 2000-part run without drift raises no alert.
 - FR-10: on a linear brightness ramp, the time-to-limit estimate issued at the window where the true gain is halfway to the limit is within 30% of the true number of parts remaining.
 - `/healthz`, `/status`, `/metrics` and `/nok/latest` return 200 with the documented fields; `/metrics` counters equal the pipeline totals; a POST to any of them returns 405.
@@ -492,11 +508,11 @@ not accuracy claims. A gate may change only through an entry in `docs/DECISIONS.
 | Risk | Mitigation |
 |---|---|
 | MVTec test sets are small, so threshold-dependent numbers are coarse | Count-agnostic protocol, repeated splits, bootstrap intervals, counts printed next to every number. `metal_nut` is required; other categories can be added with a command-line option and appear in the report when run |
-| MVTec AD is unavailable or its download is delayed | Every milestone gate except QT-03 runs on synthetic data; QT-03 stays open, visibly, until the dataset is present |
+| MVTec AD is unavailable or its download is delayed | Every milestone gate except QT-03 runs on synthetic data; QT-03 stays open, visibly, until the dataset is present, and later milestones may proceed meanwhile |
 | INT8 gives no speed-up or loses accuracy on arm64 | Measured, reported as found; FP32 with graph optimisation and thread tuning remains the default bundle |
 | ONNX export of the extractor or scorer hits an unsupported operator | The scorer uses a short list of basic operators; opset pinned; parity test catches silent differences |
 | Library major versions (OpenCV 5, asyncua 3, current torch exporter) differ from documented behaviour | Each milestone starts with a short spike against the installed version before task files are written |
-| PLC and heartbeat tests depend on wall-clock time and may be flaky | Periods and timeouts are configuration; tests shorten them and assert with margins of at least one period; the mock PLC takes the line clock from the simulator |
+| PLC and heartbeat tests depend on wall-clock time and may be flaky | Periods and timeouts are configuration; tests shorten them and assert with margins of at least one period; tests that check which part is rejected run the mock PLC and the simulator on one stepped line clock |
 | Default test run becomes slow | Unit tests at reduced resolution; long scenarios behind the `slow` marker, run at milestone exit |
 | Learned detector shows no benefit over the classical baseline on a clean belt | The comparison includes drift and distractor scenarios; the result is reported either way |
 | Simulator too easy, so results look better than a real line would give | In-line track reported next to offline track; simulated parts and limits stated in the README |

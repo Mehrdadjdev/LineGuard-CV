@@ -178,7 +178,7 @@ def test_missing_mask_is_an_error(tmp_path: Path) -> None:
     category = write_synthetic_category(tmp_path, n_train=1, n_test_good=1,
                                         n_test_per_defect=1, size=64)
     (category / "ground_truth" / "scratch" / "000_mask.png").unlink()
-    with pytest.raises(FileNotFoundError, match="000_mask.png"):
+    with pytest.raises(FileNotFoundError, match=r"000_mask\.png"):
         scan_category(tmp_path, "synthetic_disc")
 
 
@@ -192,7 +192,7 @@ def test_load_image_resizes(tmp_path: Path) -> None:
 def test_load_image_unreadable_file(tmp_path: Path) -> None:
     path = tmp_path / "broken.png"
     path.write_bytes(b"not an image")
-    with pytest.raises(ValueError, match="broken.png"):
+    with pytest.raises(ValueError, match=r"broken\.png"):
         load_image(path)
 ```
 

@@ -20,8 +20,8 @@ over OPC UA, monitors its own health and keeps an audit trail.
 ## Working protocol
 
 - One milestone at a time, one task at a time, in the order of the task index.
-- Before starting a milestone whose task files do not exist yet: run a short spike against
-  the installed library versions, then write the task files.
+- Before starting a milestone: run a short spike against the installed library versions,
+  then write its plan file `docs/plans/lineguard-cv/mN.md` (decision D-023).
 - Each task: write the failing test, run it and see it fail, implement the minimum, run the
   tests, then run `make check`.
 - A task is done only when its acceptance criteria are checked and `make check` exits 0.

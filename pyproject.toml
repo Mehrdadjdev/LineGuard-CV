@@ -10,6 +10,7 @@ dependencies = [
     "opencv-python-headless>=4.10",
     "pydantic>=2.9",
     "pyyaml>=6.0",
+    "scipy>=1.14",
 ]
 
 [project.scripts]
@@ -22,6 +23,7 @@ dev = [
     "ruff>=0.8",
     "mypy>=1.13",
     "types-PyYAML>=6.0",
+    "pytest-xdist>=3.9.0",
 ]
 
 [build-system]
@@ -58,5 +60,5 @@ strict = true
 plugins = ["pydantic.mypy"]
 
 [[tool.mypy.overrides]]
-module = ["cv2", "cv2.*"]
+module = ["cv2", "cv2.*", "scipy.*"]
 ignore_missing_imports = true

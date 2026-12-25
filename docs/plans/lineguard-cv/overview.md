@@ -61,6 +61,8 @@ building only), ONNX and ONNX Runtime, asyncua, FastAPI, pytest, ruff, mypy, Doc
 
 ## Task outline — M2: classical detection, tracking, trigger, aligned crop
 
+Details: [m2.md](m2.md).
+
 New dependency: `scipy` (core group).
 Spike first: `cv2.findContours`, `cv2.minAreaRect`, `cv2.getPerspectiveTransform` and
 `scipy.optimize.linear_sum_assignment` on one simulated frame.

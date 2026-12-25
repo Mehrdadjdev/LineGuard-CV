@@ -39,3 +39,18 @@ simulator:
     kind: synthetic
     root: data/synthetic
     category: synthetic_disc
+
+# Commissioning parameters of the vision station. It never reads the simulator section.
+vision:
+  detector:
+    kind: classical
+    carrier_size_px: 288.0
+    size_tolerance: 0.1
+  tracker:
+    min_hits: 3
+    max_age: 5
+    iou_gate: 0.3
+  trigger_x_px: 640.0
+  crop:
+    size_px: 256
+    frame_ratio: 0.027777777777777776   # 8 px frame on a 288 px carrier
