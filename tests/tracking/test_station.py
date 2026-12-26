@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 import cv2
 import numpy as np
 import pytest
@@ -43,6 +45,26 @@ def test_trigger_waits_for_a_detection_when_the_crossing_frame_has_none() -> Non
         fired += [(i, t) for _, t in trigger.update(tracker.update(boxes, i * DT))]
     assert [i for i, _ in fired] == [29]
     assert fired[0][1].detection is not None
+
+
+def test_trigger_waits_until_the_corners_are_known() -> None:
+    tracker, trigger = Tracker(TrackerConfig()), Trigger(640.0)
+    fired = []
+    for i in range(60):
+        found = detection(200 + 16.0 * i)
+        if 26 <= i <= 29:
+            found = replace(found, quad=None)
+        fired += [(i, k) for k, _ in trigger.update(tracker.update([found], i * DT))]
+    assert fired == [(30, 0)]
+
+
+def test_part_without_corners_is_counted_as_lost() -> None:
+    tracker, trigger = Tracker(TrackerConfig()), Trigger(640.0)
+    for i in range(80):
+        cx = 200 + 16.0 * i
+        boxes = [replace(detection(cx), quad=None)] if cx < 1130 else []
+        assert trigger.update(tracker.update(boxes, i * DT)) == []
+    assert trigger.lost_count == 1
 
 
 def test_part_first_seen_after_the_line_never_fires() -> None:

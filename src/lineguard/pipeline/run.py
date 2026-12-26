@@ -133,7 +133,7 @@ def drive(
     dropped = 0
     try:
         if live:
-            source = LiveFrameSource(simulator, clock, photo_eye)
+            source = LiveFrameSource(simulator, clock, photo_eye, pipeline.frame_dropped)
             for camera_frame in source:
                 pipeline.process_frame(camera_frame)
             dropped = source.dropped

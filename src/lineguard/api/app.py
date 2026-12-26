@@ -62,7 +62,7 @@ def prometheus_text(status: Mapping[str, Any]) -> str:
 
 
 def create_app(station: StationView) -> FastAPI:
-    app = FastAPI(title="LineGuard-CV station status", docs_url=None, redoc_url=None)
+    app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 
     @app.get("/healthz")
     def healthz() -> Response:

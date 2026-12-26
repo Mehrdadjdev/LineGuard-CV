@@ -1,5 +1,6 @@
 """Vision client and simulated PLC over real OPC UA on the loopback interface."""
 
+import asyncio
 import time
 from collections.abc import Iterator
 
@@ -7,10 +8,14 @@ import pytest
 
 pytest.importorskip("asyncua")
 
+from asyncua.client.client import Client
+
 from lineguard.pipeline import MonotonicClock, Verdict
 from lineguard.plc import StationState
 from lineguard.plc.client import PlcClient
 from lineguard.plc.mock_server import MockPlc
+from lineguard.plc.nodes import client_nodes
+from lineguard.plc.photo_eye import RemotePhotoEye
 from tests.plc.helpers import DEADLINE_S, eventually, fast_config, result
 
 Line = tuple[MockPlc, PlcClient, MonotonicClock]
@@ -97,6 +102,12 @@ def test_stopped_vision_station_raises_the_alarm_and_parts_are_rejected(line: Li
     assert client.publish(result(1, second)).result(timeout=1.0) is False
     assert eventually(lambda: plc.alarm, 2.0)
     assert time.monotonic() - stopped <= 0.3 + 0.05 + 0.1  # timeout, one period, scheduling
+
+    async def alarm_node() -> int:
+        async with Client(client.url) as reader:
+            return int(await (await client_nodes(reader))["PlcAlarm"].read_value())
+
+    assert eventually(lambda: asyncio.run(alarm_node()) == 1)
     assert eventually(lambda: len(plc.decisions) == 2)
     assert [d.passed for d in plc.decisions] == [True, False]
 
@@ -131,3 +142,27 @@ def test_client_starts_before_the_plc() -> None:
         client.stop()
         plc.stop()
     assert client.publish(result(1, 0.0)).result(timeout=1.0) is False  # after the shutdown
+
+
+def test_remote_photo_eye_survives_a_plc_restart() -> None:
+    config, clock = fast_config(), MonotonicClock(system=True)
+    plc = MockPlc(config, clock, DEADLINE_S)
+    eye = RemotePhotoEye(config.url)
+    plc.start()
+    eye.start()
+    try:
+        assert eventually(lambda: eye.connected)
+        eye.part_present(clock.now())
+        assert eventually(lambda: len(plc.decisions) == 1)
+        plc.stop()
+        eye.part_present(clock.now())  # nobody sees this part
+        assert eventually(lambda: not eye.connected)
+        plc.start()
+        assert eventually(lambda: eye.connected)
+        eye.part_present(clock.now())
+        assert eventually(lambda: len(plc.decisions) == 2)
+        time.sleep(0.1)
+        assert len(plc.decisions) == 2
+    finally:
+        eye.stop()
+        plc.stop()

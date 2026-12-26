@@ -69,6 +69,11 @@ def test_metrics_format(client: TestClient) -> None:
     assert any(r'config_hash="q\"uote"' in line for line in lines)
 
 
+def test_only_the_documented_paths_exist(client: TestClient) -> None:
+    for path in ("/docs", "/redoc", "/openapi.json"):
+        assert client.get(path).status_code == 404
+
+
 @pytest.mark.parametrize("path", ["/healthz", "/status", "/metrics", "/nok/latest"])
 def test_api_is_read_only(client: TestClient, path: str) -> None:
     for method in ("post", "put", "delete", "patch"):

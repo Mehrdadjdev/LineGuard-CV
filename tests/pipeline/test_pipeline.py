@@ -1,7 +1,10 @@
 import threading
 import time
+from collections.abc import Iterator
 from concurrent.futures import Future
+from dataclasses import replace
 
+import numpy as np
 import pytest
 
 from lineguard.config import DetectorConfig, PipelineConfig, VisionConfig
@@ -17,6 +20,7 @@ from lineguard.pipeline import (
     StageProfiler,
     Verdict,
 )
+from lineguard.runtime import Inference
 from lineguard.simulator import Frame
 from tests.pipeline.helpers import FakeInspector, Recorder, belt
 
@@ -103,6 +107,43 @@ def test_failing_inspection_is_uninspected_and_the_line_goes_on() -> None:
     assert sink.results[0].reason is Reason.INSPECTION_ERROR
     assert sink.results[1].reason is None
     assert len(recorder.records) == 2
+
+
+@pytest.mark.parametrize("score", [float("nan"), float("inf")])
+def test_score_that_is_not_a_number_is_never_ok(score: float) -> None:
+    class Broken(FakeInspector):
+        def infer(self, image: np.ndarray) -> Inference:
+            return replace(super().infer(image), score=score)
+
+    _, sink, recorder = run_sync(belt(1), Broken())
+    assert [(r.verdict, r.reason) for r in sink.results] == [
+        (Verdict.UNINSPECTED, Reason.INSPECTION_ERROR)
+    ]
+    assert recorder.records[0].inference is None
+
+
+def test_close_does_not_wait_for_a_stuck_worker(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("lineguard.pipeline.orchestrator._STOP_TIMEOUT_S", 0.1)
+    clock, sink, recorder = SimulatedClock(), MemorySink(), Recorder()
+    release, started = threading.Event(), threading.Event()
+
+    def block(_: int) -> None:
+        started.set()
+        release.wait(20)
+
+    pipeline = make(
+        FakeInspector(before=block), sink, clock, recorder, True, queue_size=1, deadline_ms=60_000
+    )
+    for frame in belt(2):
+        clock.advance_to(frame.t_s)
+        pipeline.process_frame(frame)
+        if pipeline.counters.get("parts") == 1:
+            assert started.wait(5)
+    begin = time.monotonic()
+    pipeline.close()
+    assert time.monotonic() - begin < 5
+    assert [r.verdict for r in sink.results] == [Verdict.UNINSPECTED] * 2
+    release.set()
 
 
 def test_blocked_worker_times_out_from_the_frame_loop() -> None:
@@ -213,3 +254,17 @@ def test_simulated_clock_never_goes_back() -> None:
     clock.advance(2.0)
     clock.advance_to(1.0)
     assert clock.now() == pytest.approx(2.0)
+
+
+def test_broken_camera_ends_the_frame_loop_with_its_error() -> None:
+    template = belt(1)[0]
+
+    def frames() -> Iterator[Frame]:
+        yield Frame(0, 0.0, template.image, ())
+        raise OSError("camera unplugged")
+
+    seen = []
+    with pytest.raises(OSError, match="unplugged"):
+        for frame in LiveFrameSource(frames(), MonotonicClock()):
+            seen.append(frame.index)
+    assert seen == [0]

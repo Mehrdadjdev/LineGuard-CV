@@ -22,7 +22,7 @@ class CropStation:
 
     @property
     def lost_tracks(self) -> int:
-        """Confirmed tracks that ended before the trigger line. Their parts get no result."""
+        """Confirmed tracks that ended without a trigger. Their parts get no result."""
         return self._trigger.lost_count
 
     def detect(self, image: NDArray[np.uint8]) -> list[Detection]:
@@ -33,17 +33,14 @@ class CropStation:
         self.tracks = self._tracker.update(detections, t_s)
         return self._trigger.update(self.tracks)
 
-    def crop(
-        self, image: NDArray[np.uint8], part_id: int, track: Track, t_s: float
-    ) -> PartCrop | None:
-        """Cut out a triggered part; None if the detector gave no corners."""
-        quad = track.detection.quad if track.detection is not None else None
-        if quad is None:
-            return None
+    def crop(self, image: NDArray[np.uint8], part_id: int, track: Track, t_s: float) -> PartCrop:
+        """Cut out a triggered part. The trigger only fires when the corners are known."""
+        assert track.detection is not None
+        quad = track.detection.quad
+        assert quad is not None
         crop = self._cropper.crop(image, quad)
         return PartCrop(part_id, track.track_id, t_s, crop, image_quality(crop), quad)
 
     def process(self, image: NDArray[np.uint8], t_s: float) -> list[PartCrop]:
         """Run all four steps on one frame."""
-        crops = [self.crop(image, i, t, t_s) for i, t in self.track(self.detect(image), t_s)]
-        return [c for c in crops if c is not None]
+        return [self.crop(image, i, t, t_s) for i, t in self.track(self.detect(image), t_s)]

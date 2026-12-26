@@ -45,6 +45,7 @@ class PlcClient:
         self._state = StationState.INIT
         self._counts: Counter[str] = Counter()
         self._ack_ms: deque[float] = deque(maxlen=10_000)
+        self._trigger_to_ack_ms: deque[float] = deque(maxlen=10_000)
         self._lock = threading.Lock()
         self._loop = asyncio.new_event_loop()
         self._queue: asyncio.Queue[_Item] = asyncio.Queue()
@@ -91,10 +92,20 @@ class PlcClient:
             return dict(self._counts)
 
     @property
+    def url(self) -> str:
+        return self._config.url
+
+    @property
     def ack_ms(self) -> list[float]:
         """Time from ``publish`` to the acknowledgement, per delivered result."""
         with self._lock:
             return list(self._ack_ms)
+
+    @property
+    def trigger_to_ack_ms(self) -> list[float]:
+        """Time from the trigger to the acknowledgement, per delivered result."""
+        with self._lock:
+            return list(self._trigger_to_ack_ms)
 
     # -- adapter thread -------------------------------------------------------------
 
@@ -127,6 +138,8 @@ class PlcClient:
             self._counts[counter] += 1
             if delivered:
                 self._ack_ms.append((time.perf_counter() - item[2]) * 1e3)
+                elapsed = self._clock.now() - item[0].t_trigger_s
+                self._trigger_to_ack_ms.append(elapsed * 1e3)
         item[1].set_result(delivered)
 
     def _fail_pending(self) -> None:

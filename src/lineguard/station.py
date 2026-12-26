@@ -40,6 +40,7 @@ class StationReport:
     plc: dict[str, int] = field(default_factory=dict)
     link: dict[str, int] = field(default_factory=dict)
     ack_ms: dict[str, float] = field(default_factory=dict)
+    trigger_to_ack_ms: dict[str, float] = field(default_factory=dict)
     gate: dict[int, bool] = field(default_factory=dict)  # part_id to passed
     audit: dict[str, int] = field(default_factory=dict)
     alerts: list[str] = field(default_factory=list)
@@ -90,7 +91,9 @@ class Station:
             self._make_plc(plc)
         self.audit = AuditLog(config.audit, run_id, threaded=live)
         meta = self._bundle.meta
-        self.monitor = HealthMonitor(config.monitoring, meta.normal_scores, meta.threshold)
+        self.monitor = HealthMonitor(
+            config.monitoring, meta.normal_scores, meta.threshold, meta.normal_quality
+        )
         self.pipeline = build_pipeline(
             config,
             self._bundle,
@@ -152,11 +155,16 @@ class Station:
         ]
         if self.client is not None:
             report.link = self.client.counters
-            report.ack_ms = percentiles(self.client.ack_ms) if self.client.ack_ms else {}
+            if self.client.ack_ms:
+                report.ack_ms = percentiles(self.client.ack_ms)
+                report.trigger_to_ack_ms = percentiles(self.client.trigger_to_ack_ms)
         if self.plc is not None:
             report.plc = self.plc.counters
             decisions: list[GateDecision] = self.plc.decisions
-            report.gate = {arrivals[d.t_present_s]: d.passed for d in decisions}
+            # The gate is closed unless an OK opens it. Parts that a restarted PLC has
+            # forgotten have no decision and are rejected as well.
+            report.gate = dict.fromkeys(arrivals.values(), False)
+            report.gate |= {arrivals[d.t_present_s]: d.passed for d in decisions}
         return report
 
     def _start(self) -> None:

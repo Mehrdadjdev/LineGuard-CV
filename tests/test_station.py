@@ -14,6 +14,7 @@ pytest.importorskip("torch")
 pytest.importorskip("asyncua")
 pytest.importorskip("fastapi")
 
+from lineguard.api.app import prometheus_text
 from lineguard.audit import read_records
 from lineguard.config import (
     ApiConfig,
@@ -85,6 +86,10 @@ def test_gate_follows_the_published_verdicts(bundle: Path, tmp_path: Path) -> No
     records = read_records(tmp_path / "r")
     nok = [k for k, v in report.run.verdicts.items() if v != "OK"]
     assert sorted(r.part_id for r in records) == nok
+    assert len((tmp_path / "r" / "index.jsonl").read_text().splitlines()) == len(nok)
+    metrics = prometheus_text(station.status()).splitlines()
+    for name, value in report.run.counters.items():
+        assert f'lineguard_events_total{{event="{name}"}} {float(value)}' in metrics
     assert all(r.delivered and r.bundle_hash and r.config_hash for r in records)
     assert seen["health"] == {"status": "ok", "problems": {}}
     assert seen["status"]["station_state"] == "ready"
@@ -143,9 +148,25 @@ def test_plc_outage_is_audited_and_the_station_recovers(bundle: Path, tmp_path: 
     records = {r.part_id: r for r in read_records(tmp_path / "r")}
     lost = [k for k, r in records.items() if not r.delivered]
     assert {2, 3} <= set(lost)
+    assert lost == list(range(min(lost), max(lost) + 1))  # the whole outage, nothing else
+    assert sorted(report.gate) == list(range(9))
+    assert not any(report.gate[k] for k in lost)
     assert max(lost) < 8  # deliveries resumed
     assert report.link["acknowledged"] == 9 - len(lost)
     assert report.run.counters["parts"] == 9  # inspection never stopped
+
+
+def test_slow_detector_drops_frames_and_says_so(bundle: Path, tmp_path: Path) -> None:
+    class Slow(ClassicalDetector):
+        def detect(self, image: np.ndarray) -> list[Detection]:
+            time.sleep(0.05)
+            return super().detect(image)
+
+    station = Station(config(tmp_path, 2), bundle, "r", live=True, detector=Slow(DetectorConfig()))
+    report = station.run()
+    assert report.run.dropped_frames > 0
+    assert station.status()["counters"]["dropped_frames"] == report.run.dropped_frames
+    assert report.run.counters["parts"] == 2
 
 
 def test_unreachable_plc_does_not_stop_the_inspection(

@@ -109,7 +109,7 @@ class AuditLog:
     def _write(self, part: PartRecord, number: int, sampled: bool) -> None:
         try:
             record = self._store(part, number, sampled)
-        except OSError as error:
+        except Exception as error:  # the writer must outlive any single bad record
             self._failed(part, error)
             return
         with self._lock:

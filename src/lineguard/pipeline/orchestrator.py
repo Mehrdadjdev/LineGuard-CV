@@ -6,6 +6,7 @@ published result, and a result that comes after the deadline is never published 
 """
 
 import logging
+import math
 import queue
 import threading
 import time
@@ -32,6 +33,7 @@ from lineguard.runtime import Inference
 from lineguard.tracking import CropStation, PartCrop, Track
 
 logger = logging.getLogger(__name__)
+_STOP_TIMEOUT_S = 10.0  # for a worker that hangs in an inference
 
 
 @dataclass
@@ -99,11 +101,7 @@ class InspectionPipeline:
             crops = []
             for part_id, track in fired:
                 with self.profiler.stage("crop"):
-                    crop = self._station.crop(frame.image, part_id, track, frame.t_s)
-                if crop is None:  # impossible with a detector that reports corners
-                    logger.error("part %d has no corners and cannot be inspected", part_id)
-                    continue
-                crops.append(crop)
+                    crops.append(self._station.crop(frame.image, part_id, track, frame.t_s))
         self._count("frames")
         for crop in crops:
             self._submit(crop)
@@ -123,8 +121,11 @@ class InspectionPipeline:
     def close(self) -> None:
         """Finish queued parts and stop the worker."""
         if self._worker is not None:
-            self._queue.put(None)
-            self._worker.join(timeout=10.0)
+            try:
+                self._queue.put(None, timeout=_STOP_TIMEOUT_S)
+                self._worker.join(timeout=_STOP_TIMEOUT_S)
+            except queue.Full:
+                logger.error("the inspection worker does not react; it is left behind")
         with self._lock:
             parts = list(self._open.values())
         for part in parts:
@@ -142,7 +143,14 @@ class InspectionPipeline:
     def counters(self) -> dict[str, int]:
         """Totals since start: frames, parts, verdicts, deadline misses and so on."""
         with self._lock:
-            return dict(self._counts) | {"lost_tracks": self._station.lost_tracks}
+            return dict(self._counts) | {
+                "lost_tracks": self._station.lost_tracks,
+                "dropped_frames": self._counts["dropped_frames"],
+            }
+
+    def frame_dropped(self) -> None:
+        """Called by the frame source, from any thread."""
+        self._count("dropped_frames")
 
     # -- inspection ---------------------------------------------------------------
 
@@ -175,6 +183,8 @@ class InspectionPipeline:
             return
         try:
             inference = self._inspector.infer(part.crop.image)
+            if not math.isfinite(inference.score):  # NaN is below every threshold
+                raise ValueError(f"the anomaly score is {inference.score}")
         except Exception:
             logger.exception("inspection of part %d failed", part.crop.part_id)
             part.worker_done = True

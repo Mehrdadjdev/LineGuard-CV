@@ -101,6 +101,20 @@ def test_disk_error_is_counted_not_raised(tmp_path: Path, monkeypatch: pytest.Mo
     assert read_records(audit.run_dir) == []
 
 
+def test_writer_survives_an_unexpected_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def fail(*_: object) -> None:
+        raise cv2.error("bad image")
+
+    audit = log(tmp_path, threaded=True)
+    monkeypatch.setattr("lineguard.audit.writer.overlay", fail)
+    for part_id in range(3):
+        audit.on_part_closed(part(part_id, Verdict.NOK))
+    audit.close()
+    assert audit.counters == {"written": 0, "errors": 3}
+
+
 def test_run_name_cannot_be_reused(tmp_path: Path) -> None:
     log(tmp_path)
     with pytest.raises(FileExistsError):
