@@ -142,6 +142,32 @@ def _input_size(category: str, prefix: str) -> dict[str, str]:
     return values
 
 
+def _camera(category: str, prefix: str) -> dict[str, str]:
+    results = _results(f"camera_mvtec_{category}")
+    names = {R18: "r18", WRN: "wrn"}
+    part_px = {row["scale"]: row["part_px"] for row in results["rows"]}
+    values = {}
+    for row in results["rows"]:
+        key = f"{prefix}_cam{row['part_px']}_{names[row['backbone']]}_{row['input_size']}"
+        values[f"{key}_auc"] = f"{row['image_auroc']:.3f}"
+        values[f"{key}_fpr"] = _percent(row["fpr_at_95_recall"])
+    for choice in results["selection"]:
+        key = f"{prefix}_cam{part_px[choice['scale']]}_{names[choice['backbone']]}_chosen"
+        values[f"{key}_recall"] = _percent(choice["recall"])
+        values[f"{key}_frr"] = _percent(choice["false_reject_rate"])
+    for metric in ("image_auroc", "fpr_at_95_recall"):
+        clear = [d for d in results["differences"] if d[f"{metric}_clear"]]
+        values[f"{prefix}_cam_clear_{metric}"] = str(len(clear))
+    values[f"{prefix}_cam_rows"] = str(len(results["differences"]))
+    live = results["live"]
+    values[f"{prefix}_cam_live_parts"] = str(live["parts"])
+    values[f"{prefix}_cam_live_input"] = str(live["input_size"])
+    values[f"{prefix}_cam_live_ack"] = f"{live['trigger_to_ack_ms']['p95']:.0f}"
+    values[f"{prefix}_cam_live_loop"] = f"{live['latency_ms']['frame_loop']['p95']:.1f}"
+    values[f"{prefix}_cam_live_dropped"] = str(live["dropped_frames"])
+    return values
+
+
 def render() -> str:
     values = (
         _anomaly("metal_nut", "nut")
@@ -151,6 +177,8 @@ def render() -> str:
         | _others()
         | _input_size("metal_nut", "nut")
         | _input_size("screw", "screw")
+        | _camera("metal_nut", "nut")
+        | _camera("screw", "screw")
     )
     template = TEMPLATE.read_text(encoding="utf-8")
     return re.sub(r"\{\{(\w+)\}\}", lambda match: values[match[1]], template)

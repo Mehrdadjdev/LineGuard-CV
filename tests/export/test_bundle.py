@@ -15,6 +15,7 @@ from lineguard.anomaly.scorer import Scorer, score  # noqa: E402
 from lineguard.config import LineConfig, load_config  # noqa: E402
 from lineguard.export.build import BuildConfig, build_line_bundle  # noqa: E402
 from lineguard.export.onnx_export import export_extractor, export_scorer  # noqa: E402
+from lineguard.export.robustness import run_robustness  # noqa: E402
 from lineguard.pipeline import run_line  # noqa: E402
 from lineguard.runtime import BundleError, BundleInspector, load_bundle, overlay  # noqa: E402
 from lineguard.runtime.preprocess import PreprocessSpec, preprocess  # noqa: E402
@@ -119,6 +120,8 @@ def test_bundle_remembers_the_pixels_per_part(
     assert sorted(run_line(short, tmp_path / "b").verdicts) == [0]
     with pytest.raises(BundleError, match="512 x 512"):
         run_line(LineConfig(), tmp_path / "b")
+    with pytest.raises(BundleError, match="512 x 512"):
+        run_robustness(tmp_path / "b", dataset, tmp_path)
     with pytest.raises(BundleError, match="256 x 256"):
         run_line(line, bundles["fp32"])
 

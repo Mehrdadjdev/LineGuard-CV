@@ -15,10 +15,11 @@ def test_size_is_chosen_without_looking_at_the_evaluation_half() -> None:
     labels = np.array([0] * 8 + [1] * 8)
     good = labels.astype(np.float32) + np.linspace(0, 0.1, 16, dtype=np.float32)
     result = choose_size({224: -good, 384: good}, labels, defect_types, repeats=3, seed=0)
-    assert result["chosen"] == [384, 384, 384]
+    assert result["chosen"] == {"224": 0, "384": 3}
+    assert {r for r, label in zip(result["rejected"], labels, strict=True) if label} <= {1.0, None}
     assert result["image_auroc"] == result["recall"] == 1.0
     tie = choose_size({224: good, 384: good}, labels, defect_types, repeats=2, seed=0)
-    assert tie["chosen"] == [224, 224]  # the faster one
+    assert tie["chosen"] == {"224": 2, "384": 0}  # the faster one
 
 
 def test_study_writes_a_complete_report(tmp_path: Path) -> None:
@@ -39,12 +40,12 @@ def test_study_writes_a_complete_report(tmp_path: Path) -> None:
     for row in rows:
         assert row["bank_size"] <= 40
         assert 0 <= row["deployed"]["recall"] <= 1
-        assert len(row["deployed"]["repetitions"]) == 2
+        assert row["deployed"]["n_splits"] == 2
         assert ("latency_ms" in row) == (row["images"] == "belt")
         assert len(row["scores"]) == 10
     selection = json.loads(path.read_text())["results"]["selection"]
     assert [s["images"] for s in selection] == ["belt", "original"]
-    assert set(selection[0]["chosen"]) <= {64, 96}
+    assert sum(selection[0]["chosen"].values()) == 2
     text = path.with_suffix(".md").read_text()
     assert "compared on the test set" in text
     assert "synthetic" in text

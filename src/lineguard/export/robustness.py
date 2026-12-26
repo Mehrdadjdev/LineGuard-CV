@@ -118,6 +118,7 @@ def usable_range(rows: list[dict[str, float]], key: str, nominal: float) -> tupl
 
 def run_robustness(bundle_path: Path, root: Path, out_dir: Path) -> Path:
     bundle = load_bundle(bundle_path)
+    bundle.require_crop(LineConfig().vision.crop.size_px)  # the sweep uses the reference line
     meta = bundle.meta
     source = detect_data_source(root, meta.category)
     if source != meta.data_source:

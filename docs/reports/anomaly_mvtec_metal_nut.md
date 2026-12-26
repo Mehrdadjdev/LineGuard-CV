@@ -34,18 +34,18 @@ the image score is the highest patch distance. Requirement QT-03 (image AUROC no
 
 The threshold is set on one half of the test set for 99% recall and judged on the
 other half (11 good, 48 defective).
-Offline values are the mean of 5 random splits. The in-line track uses
+Offline values are the mean of 200 random splits. The in-line track uses
 the first split only, so compare it with the "first split" columns. The calibration half holds 45 defective parts, fewer than 100, so a 99% recall target means zero misses and one part fixes the threshold.
 
-Recall target of 99% (QT-01) on unseen parts: resnet18: reached, 0.9917 on average, 0.958 to 1.000; wide_resnet50_2: NOT reached, 0.9708 on average, 0.958 to 0.979. A lower threshold trades false rejects for recall, so
+Recall target of 99% (QT-01) on unseen parts: resnet18: NOT reached, 0.9836 on average, 0.958 to 1.000 in the middle 80% of the splits; wide_resnet50_2: NOT reached, 0.9854 on average, 0.958 to 1.000 in the middle 80% of the splits. A lower threshold trades false rejects for recall, so
 false-reject rates are only comparable between rows with a similar recall. The intervals are
 exact (Clopper-Pearson) and do not include the uncertainty of the threshold itself.
 
 | backbone | track | recall | first split, 95% interval | false-reject rate | first split, 95% interval | F1 |
 |---|---|---|---|---|---|---|
-| resnet18 | offline | 0.992 | 1.000 [0.926, 1.000] | 0.291 | 0.182 [0.023, 0.518] | 0.964 |
+| resnet18 | offline | 0.984 | 1.000 [0.926, 1.000] | 0.188 | 0.182 [0.023, 0.518] | 0.971 |
 | resnet18 | in-line | 1.000 | 1.000 [0.926, 1.000] | 0.182 | 0.182 [0.023, 0.518] | 0.980 |
-| wide_resnet50_2 | offline | 0.971 | 0.979 [0.889, 0.999] | 0.018 | 0.091 [0.002, 0.413] | 0.983 |
+| wide_resnet50_2 | offline | 0.985 | 0.979 [0.889, 0.999] | 0.069 | 0.091 [0.002, 0.413] | 0.985 |
 | wide_resnet50_2 | in-line | 1.000 | 1.000 [0.926, 1.000] | 0.091 | 0.091 [0.002, 0.413] | 0.990 |
 
 ## Threshold without defective parts

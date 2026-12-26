@@ -18,7 +18,7 @@ from lineguard.pipeline.contracts import (
 )
 from lineguard.pipeline.orchestrator import InspectionPipeline
 from lineguard.pipeline.source import LiveFrameSource
-from lineguard.runtime import Bundle, BundleError, BundleInspector, load_bundle
+from lineguard.runtime import Bundle, BundleInspector, load_bundle
 from lineguard.simulator import ConveyorSimulator, Frame, build_provider
 
 _FRAMES_PER_PART = 30  # at nominal speed; only used to skip warm-up samples
@@ -85,12 +85,7 @@ def build_pipeline(
     threaded: bool,
     detector: Detector | None = None,
 ) -> InspectionPipeline:
-    crop_px, expected = config.vision.crop.size_px, bundle.meta.crop_px
-    if crop_px != expected:
-        raise BundleError(
-            f"the bundle was built from {expected} x {expected} pixel part images, but this line "
-            f"cuts out {crop_px} x {crop_px}; build it with: lineguard build --config <this line>"
-        )
+    bundle.require_crop(config.vision.crop.size_px)
     return InspectionPipeline(
         config.vision,
         config.pipeline,

@@ -11,7 +11,12 @@ import numpy as np
 from numpy.typing import NDArray
 
 from lineguard.anomaly.calibration import recall_target_threshold
-from lineguard.anomaly.evaluate import RECALL_TARGET, deployed_metrics, detect_data_source
+from lineguard.anomaly.evaluate import (
+    RECALL_TARGET,
+    SPLITS,
+    deployed_metrics,
+    detect_data_source,
+)
 from lineguard.anomaly.inline import capture_crops
 from lineguard.anomaly.metrics import auroc, bootstrap_interval, fpr_at_recall, threshold_metrics
 from lineguard.data import load_image, scan_category
@@ -38,7 +43,7 @@ class InputSizeConfig:
     threads: int = 4
     timed_parts: int = 90
     warmup: int = 15
-    repeats: int = 5
+    repeats: int = SPLITS
     n_resamples: int = 1000
     seed: int = 0
     pretrained: bool = True
@@ -116,9 +121,11 @@ def choose_size(
 ) -> dict[str, Any]:
     """Choose size and threshold on one half of the test set, judge both on the other half.
 
-    The size with the highest AUROC wins, the smaller one if two are equal.
+    The size with the highest AUROC wins, the smaller one if two are equal. ``rejected`` is, for
+    every part, the share of the splits with this part in the evaluation half that reject it.
     """
     chosen, runs = [], []
+    judged, rejected = np.zeros(len(labels)), np.zeros(len(labels))
     for calibration, evaluation in calibration_evaluation_splits(defect_types, repeats, seed):
         truth = labels[calibration]
         size = max(sorted(scores), key=lambda s: auroc(truth, scores[s][calibration]))
@@ -126,10 +133,19 @@ def choose_size(
         threshold = recall_target_threshold(own[calibration], truth, RECALL_TARGET)
         metrics = threshold_metrics(labels[evaluation], own[evaluation], threshold)
         chosen.append(size)
+        judged[evaluation] += 1
+        rejected[evaluation] += own[evaluation] >= threshold
         runs.append(metrics | {"image_auroc": auroc(labels[evaluation], own[evaluation])})
     keys = ("image_auroc", "recall", "false_reject_rate")
     means: dict[str, Any] = {key: float(np.mean([run[key] for run in runs])) for key in keys}
-    return means | {"chosen": chosen, "repetitions": runs}
+    low, high = np.quantile([run["false_reject_rate"] for run in runs], [0.1, 0.9])
+    return means | {
+        "false_reject_rate_p10_p90": (float(low), float(high)),
+        "chosen": {str(size): chosen.count(size) for size in sorted(scores)},
+        "rejected": [
+            round(float(r / n), 4) if n else None for r, n in zip(rejected, judged, strict=True)
+        ],
+    }
 
 
 def run_input_size_study(config: InputSizeConfig, out_dir: Path) -> Path:
@@ -180,6 +196,19 @@ def run_input_size_study(config: InputSizeConfig, out_dir: Path) -> Path:
         )
         for row, latency in zip(belt, times, strict=True):
             row["latency_ms"] = latency
+    return write_study(config, out_dir, source, rows, labels, defect_types, crops[0].shape[0])
+
+
+def write_study(
+    config: InputSizeConfig,
+    out_dir: Path,
+    source: DataSource,
+    rows: list[dict[str, Any]],
+    labels: NDArray[np.int64],
+    defect_types: Sequence[str],
+    crop_px: int,
+) -> Path:
+    """Everything that follows from the stored scores and times."""
     selection = []
     for backbone in config.backbones:
         for images in IMAGES:
@@ -205,20 +234,20 @@ def run_input_size_study(config: InputSizeConfig, out_dir: Path) -> Path:
         command=config.command,
         seed=config.seed,
         results=results,
-        body=_body(config, rows, selection, source, crops[0].shape[0]),
+        body=_body(config, rows, selection, source, crop_px),
     )
 
 
 ACCURACY_HEADER = ["image AUROC", "95% interval", "FPR at 95% recall"]
-ACCURACY_HEADER += ["recall (range)", "false-reject rate (range)"]
+ACCURACY_HEADER += ["recall (middle 80%)", "false-reject rate (middle 80%)"]
 
 
 def accuracy_cells(row: dict[str, Any]) -> list[Any]:
     """Table cells under ``ACCURACY_HEADER``."""
 
     def mean_and_range(key: str) -> str:
-        values = [run[key] for run in row["deployed"]["repetitions"]]
-        return f"{row['deployed'][key]:.3f} ({min(values):.3f} to {max(values):.3f})"
+        low, high = row["deployed"][f"{key}_p10_p90"]
+        return f"{row['deployed'][key]:.3f} ({low:.3f} to {high:.3f})"
 
     low, high = row["image_auroc_ci95"]
     return [
@@ -235,15 +264,25 @@ def _accuracy_table(rows: list[dict[str, Any]]) -> str:
     )
 
 
+SELECTION_HEADER = ["input size, times chosen", "image AUROC", "recall"]
+SELECTION_HEADER += ["false-reject rate (middle 80%)"]
+
+
+def selection_cells(choice: dict[str, Any]) -> list[Any]:
+    """Table cells under ``SELECTION_HEADER``."""
+    low, high = choice["false_reject_rate_p10_p90"]
+    return [
+        ", ".join(f"{size}: {n}" for size, n in choice["chosen"].items() if n),
+        *(choice["image_auroc"], choice["recall"]),
+        f"{choice['false_reject_rate']:.3f} ({low:.3f} to {high:.3f})",
+    ]
+
+
 def _selection_table(selection: list[dict[str, Any]]) -> str:
-    header = ["backbone", "images", "chosen sizes", "image AUROC", "recall", "false-reject rate"]
+    header = ["backbone", "images", *SELECTION_HEADER]
     return markdown_table(
         header,
-        [
-            [s["backbone"], s["images"], ", ".join(map(str, s["chosen"]))]
-            + [s[key] for key in ("image_auroc", "recall", "false_reject_rate")]
-            for s in selection
-        ],
+        [[s["backbone"], s["images"], *selection_cells(s)] for s in selection],
     )
 
 
@@ -280,7 +319,8 @@ def _body(
 ({config.ratio:.0%} coreset, at most {config.max_bank} entries), run with ONNX Runtime.
 Recall and false-reject rate are measured at a threshold that is set for {RECALL_TARGET:.0%} recall
 on one half of the test set and judged on the other half ({any_run["n_evaluation_good"]} good,
-{any_run["n_evaluation_defective"]} defective): mean and range of {config.repeats} random splits.
+{any_run["n_evaluation_defective"]} defective): mean of
+{config.repeats} random splits and, in brackets, the range of the middle 80% of them.
 
 **Read with care.** The sizes are compared on the test set, so the best row is optimistic; the
 section "Size chosen without the evaluation parts" removes this effect. With

@@ -62,6 +62,15 @@ class Bundle:
         """The preprocessing this bundle was built with."""
         return _read_spec(self.meta.preprocess)
 
+    def require_crop(self, size_px: int) -> None:
+        """Refuse a line whose camera shows the parts with another number of pixels."""
+        expected = self.meta.crop_px
+        if size_px != expected:
+            raise BundleError(
+                f"the bundle was built from {expected} x {expected} pixel part images, but this "
+                f"line cuts out {size_px} x {size_px}; build it with: lineguard build --config LINE"
+            )
+
 
 def file_sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()

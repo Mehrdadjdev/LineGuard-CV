@@ -48,13 +48,13 @@ AUROC ranks parts. A line needs a threshold, and that is where the two backbones
 
 | backbone | image AUROC | recall at the shipped threshold | good parts rejected | time per part, p50 |
 |---|---|---|---|---|
-| ResNet-18 | 0.996 | 99.2% | 29.1% | 19 ms |
-| WideResNet-50-2 | 1.000 | 97.1% | 1.8% | 63 ms |
+| ResNet-18 | 0.996 | 98.4% | 18.8% | 19 ms |
+| WideResNet-50-2 | 1.000 | 98.5% | 6.9% | 63 ms |
 
 Threshold set on one half of the test images for 99% recall and judged on the other, mean of
-5 splits. WideResNet-50-2 misses that target on unseen parts, so its lower false-reject rate
-is partly bought with recall. Each evaluation half has only 11 good and 48
-defective parts: the intervals are wide, and the report lists them. Time: FP32, 10% coreset, 4 threads
+200 random splits. On unseen parts both stay slightly below that target. Each evaluation half
+has only 11 good and 48 defective parts: the intervals are wide, and the
+report lists them. Time: FP32, 10% coreset, 4 threads
 ([benchmark](docs/reports/benchmark_mvtec_metal_nut.md)).
 
 ### A harder part: MVTec AD `screw`
@@ -62,34 +62,46 @@ defective parts: the intervals are wide, and the report lists them. Time: FP32, 
 Screws lie in any orientation, and their defects cover a much smaller share of the image
 than those of `metal_nut`. The paper's figure is reproduced here as well (image AUROC 0.975, published 0.970,
 [report](docs/reports/anomaly_mvtec_screw.md)), and the model is still not usable on a line:
-at the shipped threshold, ResNet-18 rejects 62.9% of the good screws and
-WideResNet-50-2 45.7%. A high AUROC does not make a part inspectable.
+at the shipped threshold, ResNet-18 rejects 60.4% of the good screws and
+WideResNet-50-2 47.1%. A high AUROC does not make a part inspectable.
 
-The input size of the network is one lever, the resolution of the camera the other:
+Two levers were measured. The first is the input size of the network, here with 256 pixels
+per part from the simulated camera:
 
-| images | backbone, input | image AUROC | false-positive rate at 95% recall | recall at the shipped threshold | good parts rejected | time per part, p50 |
-|---|---|---|---|---|---|---|
-| simulated camera, 256 px per part | ResNet-18, 224 | 0.947 | 34.1% | 97.3% | 53.3% | 19 ms |
-| | ResNet-18, 384 | 0.970 | 19.5% | 97.3% | 33.3% | 55 ms |
-| | WideResNet-50-2, 224 | 0.934 | 34.1% | 98.0% | 60.0% | 75 ms |
-| | WideResNet-50-2, 384 | 0.974 | 9.8% | 98.6% | 39.0% | 202 ms |
-| original, 1024 px per part | ResNet-18, 224 | 0.929 | 34.1% | 99.0% | 62.9% | |
-| | ResNet-18, 384 | 0.972 | 7.3% | 96.9% | 20.0% | |
+| backbone, input | image AUROC | false-positive rate at 95% recall | recall at the shipped threshold | good parts rejected | time per part, p50 |
+|---|---|---|---|---|---|
+| ResNet-18, 224 | 0.947 | 34.1% | 98.2% | 58.2% | 19 ms |
+| ResNet-18, 384 | 0.970 | 19.5% | 98.2% | 42.6% | 55 ms |
+| WideResNet-50-2, 224 | 0.934 | 34.1% | 98.2% | 59.5% | 75 ms |
+| WideResNet-50-2, 384 | 0.974 | 9.8% | 98.2% | 42.0% | 202 ms |
 
-On this part, 384 pixels rank the parts better than 224 in every combination tested. The small
-backbone at 384 scores higher than the large one at 224 and is faster. The original images
-bring the false-positive rate down further, so on a real line I would look at the camera
-before a bigger model.
+The small backbone at 384 pixels ranks the parts better than the large one at 224 and is
+faster. The second lever is the camera. Input size and threshold are now chosen on one half of
+the parts and judged on the other:
 
-The table compares sizes on the test set, so its best rows are optimistic. When size and
-threshold are both chosen on one half of the parts and judged on the other, ResNet-18 rejects
-45.7% of the good screws at 96.9% recall on
-belt images, and 15.2% at 96.9% on
-the originals. None of these builds is ready for production. With 21 good screws
-per evaluation half, the rates also vary widely between splits. On `metal_nut` the input size
-makes no clear difference
-(reports: [screw](docs/reports/input_size_mvtec_screw.md),
-[metal_nut](docs/reports/input_size_mvtec_metal_nut.md)).
+| pixels per part | ResNet-18: good parts rejected (recall) | WideResNet-50-2: good parts rejected (recall) |
+|---|---|---|
+| 256 | 49.3% (98.2%) | 42.8% (98.1%) |
+| 384 | 30.9% (98.3%) | 29.5% (97.7%) |
+| 512 | 34.8% (98.7%) | 18.7% (98.0%) |
+| original images, 1024 | 37.2% (98.4%) | 24.9% (98.6%) |
+
+With more than 256 pixels per part fewer good parts are rejected, but the evidence is mixed. The
+rule set before the study asked for a clear gain in ranking quality for both backbones, and
+there is none: the AUROC interval excludes zero in 1 of
+12 comparisons. The drop in false rejects was only examined afterwards. The
+reference line therefore keeps its camera, and the better one is an option
+(`configs/line.camera2x.yaml`). With ResNet-18 it runs live at 2560 x 1440 pixels and 30 frames
+per second: 59 ms from trigger to acknowledged result at p95,
+0 frames dropped. A real sensor with smaller pixels would also bring more
+noise and motion blur, which the simulation leaves out.
+
+None of these builds is ready for production. With 21 good screws per evaluation
+half, the rates vary widely between splits. On `metal_nut`, neither lever makes a clear
+difference in ranking quality (reports: input size [screw](docs/reports/input_size_mvtec_screw.md),
+[metal_nut](docs/reports/input_size_mvtec_metal_nut.md); camera
+[screw](docs/reports/camera_mvtec_screw.md),
+[metal_nut](docs/reports/camera_mvtec_metal_nut.md)).
 
 ### The station
 
@@ -207,6 +219,7 @@ With [MVTec AD](https://www.mvtec.com/company/research/datasets/mvtec-ad) unpack
 ```bash
 uv run lineguard evaluate --data data/mvtec --category metal_nut
 uv run lineguard input-size --data data/mvtec --category screw
+uv run lineguard camera-study --data data/mvtec --category screw
 ```
 
 `uv run lineguard --help` lists the other commands: `bench`, `robustness`,
@@ -245,6 +258,7 @@ All milestones are implemented.
 | M6 | Trained detector against the classical one | [Comparison](docs/reports/detector_comparison.md), training: [320 x 180](docs/reports/detector_training_320x180.md), [640 x 360](docs/reports/detector_training_640x360.md) |
 | M7 | Edge container, demo | CI job `edge-container` |
 | M8 | Second real part, input size | [screw](docs/reports/anomaly_mvtec_screw.md), input size: [screw](docs/reports/input_size_mvtec_screw.md), [metal_nut](docs/reports/input_size_mvtec_metal_nut.md) |
+| M9 | Pixels per part | [screw](docs/reports/camera_mvtec_screw.md), [metal_nut](docs/reports/camera_mvtec_metal_nut.md) |
 
 ## Documents
 

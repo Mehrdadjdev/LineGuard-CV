@@ -34,6 +34,10 @@ def test_study_compares_cameras_on_the_same_parts(tmp_path: Path) -> None:
         assert change["image_auroc"] == row["image_auroc"] - reference["image_auroc"]
         low, high = change["image_auroc_ci95"]
         assert change["image_auroc_clear"] == (low > 0 or high < 0)
+    (change,) = results["reject_changes"]
+    assert (change["backbone"], change["scale"]) == ("resnet18", 1.5)
+    low, high = change["false_reject_rate_ci95"]
+    assert low <= change["false_reject_rate"] <= high
     live = results["live"]
     assert (live["parts"], live["uninspected"], live["scale"]) == (2, 0, 1.5)
     assert live["input_size"] in (64, 288)

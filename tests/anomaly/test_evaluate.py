@@ -101,8 +101,6 @@ def test_evaluation_writes_a_complete_report(root: Path, tmp_path: Path) -> None
 
 
 def test_recall_just_below_the_target_is_not_shown_as_the_target() -> None:
-    runs = [{"recall": 1.0}, {"recall": 0.9796}]
-    line = _render_target(
-        {"resnet18": {"deployed_threshold": {"recall": 0.9898, "repetitions": runs}}}
-    )
+    metrics = {"recall": 0.9898, "recall_p10_p90": (0.9796, 1.0)}
+    line = _render_target({"resnet18": {"deployed_threshold": metrics}})
     assert "NOT reached, 0.9898 on average" in line

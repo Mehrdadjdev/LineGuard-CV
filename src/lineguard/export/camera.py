@@ -2,12 +2,13 @@
 
 import logging
 import tempfile
-from collections import Counter
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 import numpy as np
+from numpy.typing import NDArray
 
 from lineguard.anomaly.evaluate import RECALL_TARGET, detect_data_source
 from lineguard.anomaly.inline import capture_crops
@@ -16,11 +17,13 @@ from lineguard.config import LineConfig, scale_camera
 from lineguard.data import scan_category
 from lineguard.export.input_size import (
     ACCURACY_HEADER,
+    SELECTION_HEADER,
     InputSizeConfig,
     accuracy_cells,
     build_and_score,
     choose_size,
     judge,
+    selection_cells,
 )
 from lineguard.export.station_report import run_live
 from lineguard.parallel import worker_pool
@@ -66,6 +69,59 @@ def _difference(
     return result
 
 
+def _reject_change(
+    config: CameraStudyConfig,
+    labels: NDArray[np.int64],
+    choice: dict[str, Any],
+    reference: dict[str, Any],
+) -> dict[str, Any]:
+    """Change of the false-reject rate of the whole procedure, on the same good parts."""
+    pairs = zip(choice["rejected"], reference["rejected"], labels, strict=True)
+    change = np.array([a - b for a, b, y in pairs if y == 0 and a is not None and b is not None])
+    rng = np.random.default_rng(config.seed)
+    means = [
+        rng.choice(change, size=len(change), replace=True).mean() for _ in range(config.n_resamples)
+    ]
+    low, high = np.quantile(means, [0.025, 0.975])
+    return {
+        "backbone": choice["backbone"],
+        "scale": choice["scale"],
+        "false_reject_rate": float(change.mean()),
+        "false_reject_rate_ci95": (float(low), float(high)),
+    }
+
+
+def analyse(
+    config: CameraStudyConfig,
+    rows: list[dict[str, Any]],
+    labels: NDArray[np.int64],
+    defect_types: Sequence[str],
+) -> dict[str, Any]:
+    """Everything that follows from the scores of the test images."""
+    first = config.scales[0]
+    index = {(r["backbone"], r["scale"], r["input_size"]): r for r in rows}
+    differences = [
+        _difference(config, labels, r, index[r["backbone"], first, r["input_size"]])
+        for r in rows
+        if r["scale"] != first
+    ]
+    selection: list[dict[str, Any]] = []
+    for backbone in config.backbones:
+        for scale in config.scales:
+            own = {
+                s: np.array(index[backbone, scale, s]["scores"], np.float32) for s in config.sizes
+            }
+            choice = choose_size(own, labels, defect_types, config.repeats, config.seed)
+            selection.append({"backbone": backbone, "scale": scale} | choice)
+    references = {s["backbone"]: s for s in selection if s["scale"] == first}
+    changes = [
+        _reject_change(config, labels, s, references[s["backbone"]])
+        for s in selection
+        if s["scale"] != first
+    ]
+    return {"differences": differences, "selection": selection, "reject_changes": changes}
+
+
 def run_camera_study(config: CameraStudyConfig, out_dir: Path, url: str | None = None) -> Path:
     """Build and judge every variant, then run the line live with the best camera."""
     source = detect_data_source(config.root, config.category)
@@ -108,37 +164,33 @@ def run_camera_study(config: CameraStudyConfig, out_dir: Path, url: str | None =
                     }
                     | judge(config, labels, defect_types, scores)
                 )
-        index = {(r["backbone"], r["scale"], r["input_size"]): r for r in rows}
-        differences = [
-            _difference(config, labels, index[b, c, s], index[b, config.scales[0], s])
-            for b, c, s in variants
-            if c != config.scales[0]
-        ]
-        selection: list[dict[str, Any]] = []
-        for backbone in config.backbones:
-            for scale in config.scales:
-                own = {
-                    s: np.array(index[backbone, scale, s]["scores"], np.float32)
-                    for s in config.sizes
-                }
-                choice = choose_size(own, labels, defect_types, config.repeats, config.seed)
-                selection.append({"backbone": backbone, "scale": scale} | choice)
+        analysis = analyse(config, rows, labels, defect_types)
         # The live run is timed, so it starts after the pool has ended.
         backbone, scale = config.backbones[0], config.scales[-1]
-        chosen: list[int] = next(
-            s["chosen"] for s in selection if (s["backbone"], s["scale"]) == (backbone, scale)
+        chosen = next(
+            s["chosen"]
+            for s in analysis["selection"]
+            if (s["backbone"], s["scale"]) == (backbone, scale)
         )
-        size = Counter(chosen).most_common(1)[0][0]
+        size = int(max(chosen, key=chosen.__getitem__))
         bundle = work / f"{backbone}-{scale}-{size}"
         live = run_live(bundle, config.root, config.live_parts, url, lines[scale])
-    results = {
-        "rows": rows,
-        "differences": differences,
-        "selection": selection,
-        "labels": labels.tolist(),
-        "max_bank": config.max_bank,
-        "live": {"backbone": backbone, "scale": scale, "input_size": size} | live,
-    }
+    live |= {"backbone": backbone, "scale": scale, "input_size": size}
+    return write_study(config, out_dir, source, rows, labels, analysis, live)
+
+
+def write_study(
+    config: CameraStudyConfig,
+    out_dir: Path,
+    source: DataSource,
+    rows: list[dict[str, Any]],
+    labels: NDArray[np.int64],
+    analysis: dict[str, Any],
+    live: dict[str, Any],
+) -> Path:
+    results = {"rows": rows, **analysis, "labels": labels.tolist()}
+    results |= {"max_bank": config.max_bank, "live": live}
+    lines = {scale: scale_camera(LineConfig(), scale) for scale in config.scales}
     return write_report(
         out_dir,
         f"camera_{source}_{config.category}",
@@ -188,18 +240,20 @@ def _difference_table(differences: list[dict[str, Any]], lines: dict[float, Line
     return markdown_table(header, body)
 
 
-def _selection_table(selection: list[dict[str, Any]], lines: dict[float, LineConfig]) -> str:
-    header = ["backbone", "pixels per part", "chosen inputs", "image AUROC", "recall"]
-    header += ["false-reject rate"]
-    return markdown_table(
-        header,
-        [
-            [s["backbone"], lines[s["scale"]].vision.crop.size_px]
-            + [", ".join(map(str, s["chosen"]))]
-            + [s[key] for key in ("image_auroc", "recall", "false_reject_rate")]
-            for s in selection
-        ],
-    )
+def _selection_table(results: dict[str, Any], lines: dict[float, LineConfig]) -> str:
+    changes = {(c["backbone"], c["scale"]): c for c in results["reject_changes"]}
+    body = []
+    for s in results["selection"]:
+        cells = [s["backbone"], lines[s["scale"]].vision.crop.size_px, *selection_cells(s)]
+        change = changes.get((s["backbone"], s["scale"]))
+        if change is None:
+            cells += ["", ""]
+        else:
+            low, high = change["false_reject_rate_ci95"]
+            cells += [f"{change['false_reject_rate']:+.3f}", f"[{low:+.3f}, {high:+.3f}]"]
+        body.append(cells)
+    header = ["backbone", "pixels per part", *SELECTION_HEADER, "change", "95% interval"]
+    return markdown_table(header, body)
 
 
 def _live_section(live: dict[str, Any], line: LineConfig) -> str:
@@ -254,8 +308,8 @@ def _body(
 Everything else is the procedure of the input size study: complete bundles from belt crops
 ({config.ratio:.0%} coreset, at most {config.max_bank} entries), run with ONNX Runtime, threshold
 set for {RECALL_TARGET:.0%} recall on one half of the test set and judged on the other half
-({any_run["n_evaluation_good"]} good, {any_run["n_evaluation_defective"]} defective), mean and
-range of {config.repeats} random splits.
+({any_run["n_evaluation_good"]} good, {any_run["n_evaluation_defective"]} defective): mean of
+{config.repeats} random splits and, in brackets, the range of the middle 80% of them.
 
 {_camera_table(lines, config.sizes)}
 
@@ -283,7 +337,13 @@ of rows.
 In every split, the input size with the highest AUROC on the calibration half is used. All
 other figures come from the other half (means of {config.repeats} splits).
 
-{_selection_table(results["selection"], lines)}
+The two columns on the right compare the false-reject rate with
+{lines[config.scales[0]].vision.crop.size_px} pixels per part on the same good parts. This
+comparison was added after the first results were seen; it is not part of the rule in D-036.
+Its interval covers the choice of the {n_good} good parts only, not that of the defective parts,
+which set the threshold.
+
+{_selection_table(results, lines)}
 
 ## Live run with the best camera
 

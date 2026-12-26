@@ -52,6 +52,11 @@ PUBLISHED_BACKBONE = "wide_resnet50_2"
 PUBLISHED_TOLERANCE = 0.02
 
 
+# Random halvings of the test set. Five gave false-reject rates that were off by a factor of
+# two on small test sets (decision D-037).
+SPLITS = 200
+
+
 @dataclass(frozen=True)
 class EvaluationConfig:
     root: Path
@@ -62,7 +67,7 @@ class EvaluationConfig:
     seed: int = 0
     device: str = "auto"
     pretrained: bool = True
-    repeats: int = 5
+    repeats: int = SPLITS
     n_resamples: int = 1000
 
 
@@ -149,8 +154,12 @@ def deployed_metrics(
         key: float(np.mean([run[key] for run in runs]))
         for key in ("recall", "false_reject_rate", "f1")
     }
+    for key in ("recall", "false_reject_rate"):
+        low, high = np.quantile([run[key] for run in runs], [0.1, 0.9])
+        result[f"{key}_p10_p90"] = (float(low), float(high))
+    result["n_splits"] = repeats
     result["threshold"] = first
-    result["repetitions"] = runs
+    result["first_split"] = runs[0]
     truth, rejected = labels[evaluation], scores[evaluation] >= first
     for key, label in (("recall", 1), ("false_reject_rate", 0)):
         own = rejected[truth == label]
@@ -320,11 +329,12 @@ def _render_target(backbones: dict[str, Any]) -> str:
     """QT-01: the threshold is set for a recall on one half; does it hold on the other?"""
     parts = []
     for name, r in backbones.items():
-        runs = [run["recall"] for run in r["deployed_threshold"]["repetitions"]]
+        low, high = r["deployed_threshold"]["recall_p10_p90"]
         mean = r["deployed_threshold"]["recall"]
         verdict = "reached" if mean >= RECALL_TARGET else "NOT reached"
         parts.append(
-            f"{name}: {verdict}, {mean:.4f} on average, {min(runs):.3f} to {max(runs):.3f}"
+            f"{name}: {verdict}, {mean:.4f} on average, {low:.3f} to {high:.3f} in the middle "
+            "80% of the splits"
         )
     return f"Recall target of {RECALL_TARGET:.0%} (QT-01) on unseen parts: {'; '.join(parts)}."
 
@@ -335,7 +345,7 @@ def _interval(values: Sequence[float]) -> str:
 
 def _first(metrics: dict[str, Any], key: str) -> str:
     """Value and interval of the first split."""
-    return f"{metrics['repetitions'][0][key]:.3f} {_interval(metrics[f'{key}_ci95_rep0'])}"
+    return f"{metrics['first_split'][key]:.3f} {_interval(metrics[f'{key}_ci95_rep0'])}"
 
 
 def _render(results: dict[str, Any], source: DataSource) -> str:
@@ -412,7 +422,7 @@ def _render(results: dict[str, Any], source: DataSource) -> str:
 
 The threshold is set on one half of the test set for {RECALL_TARGET:.0%} recall and judged on the
 other half ({any_run["n_evaluation_good"]} good, {any_run["n_evaluation_defective"]} defective).
-Offline values are the mean of {len(any_run["repetitions"])} random splits. The in-line track uses
+Offline values are the mean of {any_run["n_splits"]} random splits. The in-line track uses
 the first split only, so compare it with the "first split" columns.{small}
 
 {_render_target(results["backbones"])} A lower threshold trades false rejects for recall, so

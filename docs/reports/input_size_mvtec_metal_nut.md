@@ -9,7 +9,8 @@ Every row is a complete bundle: memory bank from 80% of the good training parts
 (10% coreset, at most 20000 entries), run with ONNX Runtime.
 Recall and false-reject rate are measured at a threshold that is set for 99% recall
 on one half of the test set and judged on the other half (11 good,
-48 defective): mean and range of 5 random splits.
+48 defective): mean of
+200 random splits and, in brackets, the range of the middle 80% of them.
 
 **Read with care.** The sizes are compared on the test set, so the best row is optimistic; the
 section "Size chosen without the evaluation parts" removes this effect. With
@@ -22,40 +23,40 @@ a similar recall; AUROC and FPR at 95% recall do not depend on a threshold.
 The simulated camera shows a part with 256 x 256 pixels. A larger network input
 enlarges this image: it adds no detail, but every patch covers a smaller area of the part.
 
-| backbone | input | bank | image AUROC | 95% interval | FPR at 95% recall | recall (range) | false-reject rate (range) |
+| backbone | input | bank | image AUROC | 95% interval | FPR at 95% recall | recall (middle 80%) | false-reject rate (middle 80%) |
 |---|---|---|---|---|---|---|---|
-| resnet18 | 224 | 13798 | 0.997 | [0.989, 1.000] | 0.000 | 0.992 (0.958 to 1.000) | 0.164 (0.000 to 0.273) |
-| resnet18 | 320 | 20000 | 0.993 | [0.978, 1.000] | 0.045 | 0.988 (0.979 to 1.000) | 0.255 (0.091 to 0.545) |
-| resnet18 | 384 | 20000 | 0.999 | [0.993, 1.000] | 0.000 | 1.000 (1.000 to 1.000) | 0.055 (0.000 to 0.091) |
-| wide_resnet50_2 | 224 | 13798 | 0.998 | [0.992, 1.000] | 0.000 | 1.000 (1.000 to 1.000) | 0.073 (0.000 to 0.091) |
-| wide_resnet50_2 | 320 | 20000 | 0.997 | [0.990, 1.000] | 0.000 | 0.983 (0.958 to 1.000) | 0.127 (0.091 to 0.182) |
-| wide_resnet50_2 | 384 | 20000 | 0.997 | [0.989, 1.000] | 0.000 | 0.988 (0.979 to 1.000) | 0.145 (0.091 to 0.273) |
+| resnet18 | 224 | 13798 | 0.997 | [0.989, 1.000] | 0.000 | 0.981 (0.958 to 1.000) | 0.169 (0.000 to 0.364) |
+| resnet18 | 320 | 20000 | 0.993 | [0.978, 1.000] | 0.045 | 0.985 (0.979 to 1.000) | 0.254 (0.000 to 0.545) |
+| resnet18 | 384 | 20000 | 0.999 | [0.993, 1.000] | 0.000 | 0.994 (1.000 to 1.000) | 0.045 (0.000 to 0.091) |
+| wide_resnet50_2 | 224 | 13798 | 0.998 | [0.992, 1.000] | 0.000 | 0.987 (0.938 to 1.000) | 0.090 (0.000 to 0.182) |
+| wide_resnet50_2 | 320 | 20000 | 0.997 | [0.990, 1.000] | 0.000 | 0.983 (0.958 to 1.000) | 0.144 (0.000 to 0.273) |
+| wide_resnet50_2 | 384 | 20000 | 0.997 | [0.989, 1.000] | 0.000 | 0.986 (0.979 to 1.000) | 0.142 (0.000 to 0.273) |
 
 ## Original images of the dataset
 
 What a camera with a higher resolution could give.
 
-| backbone | input | bank | image AUROC | 95% interval | FPR at 95% recall | recall (range) | false-reject rate (range) |
+| backbone | input | bank | image AUROC | 95% interval | FPR at 95% recall | recall (middle 80%) | false-reject rate (middle 80%) |
 |---|---|---|---|---|---|---|---|
-| resnet18 | 224 | 13798 | 0.996 | [0.986, 1.000] | 0.000 | 0.992 (0.958 to 1.000) | 0.291 (0.000 to 0.455) |
-| resnet18 | 320 | 20000 | 0.997 | [0.986, 1.000] | 0.045 | 0.996 (0.979 to 1.000) | 0.055 (0.000 to 0.091) |
-| resnet18 | 384 | 20000 | 1.000 | [0.997, 1.000] | 0.000 | 0.983 (0.958 to 1.000) | 0.055 (0.000 to 0.091) |
-| wide_resnet50_2 | 224 | 13798 | 1.000 | [0.997, 1.000] | 0.000 | 0.971 (0.958 to 0.979) | 0.018 (0.000 to 0.091) |
-| wide_resnet50_2 | 320 | 20000 | 0.999 | [0.995, 1.000] | 0.000 | 0.988 (0.979 to 1.000) | 0.091 (0.091 to 0.091) |
-| wide_resnet50_2 | 384 | 20000 | 1.000 | [0.997, 1.000] | 0.000 | 1.000 (1.000 to 1.000) | 0.055 (0.000 to 0.091) |
+| resnet18 | 224 | 13798 | 0.996 | [0.986, 1.000] | 0.000 | 0.984 (0.958 to 1.000) | 0.188 (0.000 to 0.364) |
+| resnet18 | 320 | 20000 | 0.997 | [0.986, 1.000] | 0.045 | 0.993 (0.979 to 1.000) | 0.055 (0.000 to 0.091) |
+| resnet18 | 384 | 20000 | 1.000 | [0.997, 1.000] | 0.000 | 0.989 (0.958 to 1.000) | 0.048 (0.000 to 0.091) |
+| wide_resnet50_2 | 224 | 13798 | 1.000 | [0.997, 1.000] | 0.000 | 0.985 (0.958 to 1.000) | 0.069 (0.000 to 0.182) |
+| wide_resnet50_2 | 320 | 20000 | 0.999 | [0.995, 1.000] | 0.000 | 0.987 (0.979 to 1.000) | 0.093 (0.000 to 0.182) |
+| wide_resnet50_2 | 384 | 20000 | 1.000 | [0.997, 1.000] | 0.000 | 0.994 (0.979 to 1.000) | 0.044 (0.000 to 0.091) |
 
 ## Size chosen without the evaluation parts
 
 In every split, the size with the highest AUROC on the calibration half is used, and recall,
-false-reject rate and AUROC come from the other half (means of 5 splits). This is
+false-reject rate and AUROC come from the other half (means of 200 splits). This is
 the honest figure for the whole procedure, the choice of the size included.
 
-| backbone | images | chosen sizes | image AUROC | recall | false-reject rate |
+| backbone | images | input size, times chosen | image AUROC | recall | false-reject rate (middle 80%) |
 |---|---|---|---|---|---|
-| resnet18 | belt | 384, 320, 320, 224, 384 | 0.993 | 0.983 | 0.036 |
-| resnet18 | original | 384, 320, 320, 224, 384 | 0.997 | 0.975 | 0.036 |
-| wide_resnet50_2 | belt | 224, 384, 320, 384, 320 | 0.997 | 0.983 | 0.109 |
-| wide_resnet50_2 | original | 224, 224, 224, 224, 224 | 1.000 | 0.971 | 0.018 |
+| resnet18 | belt | 224: 96, 320: 19, 384: 85 | 0.996 | 0.979 | 0.095 (0.000 to 0.273) |
+| resnet18 | original | 224: 75, 320: 64, 384: 61 | 0.995 | 0.980 | 0.057 (0.000 to 0.182) |
+| wide_resnet50_2 | belt | 224: 156, 320: 22, 384: 22 | 0.998 | 0.983 | 0.102 (0.000 to 0.182) |
+| wide_resnet50_2 | original | 224: 168, 320: 24, 384: 8 | 0.999 | 0.982 | 0.069 (0.000 to 0.182) |
 
 ## Latency per part (ms)
 
