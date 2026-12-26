@@ -6,13 +6,23 @@ Hand-over log between working sessions. Rules for writing it are in `AGENTS.md`.
 
 | Field | Value |
 |---|---|
-| Phase | All milestones implemented |
+| Phase | `v0.1.0` released, all milestones implemented |
 | Active milestone | None (M8 closed) |
-| Next task | Tag `v0.1.0` (owner's request needed), then the ideas under "Open" in the latest entries |
+| Next task | None fixed; ideas under "Open" in the latest entries |
 | Working today | Everything listed by `uv run lineguard --help`; `make demo` |
 | Blocking items | None |
 
 ## Log
+
+### 2026-12-26 — Release `v0.1.0`
+
+**Done**
+- The owner accepted milestone M8 and decision D-035 after the fact.
+- Tag `v0.1.0` set on `c9dcfa7` at the owner's request. The merged branches were deleted.
+
+**Verification evidence**
+- CI run 51889795801 for `c9dcfa7`: `check`, `edge-runtime` and `edge-container` passed.
+- Before deletion, `git branch --no-merged origin/main` listed no branch.
 
 ### 2026-12-26 — M8: second real part, input size
 

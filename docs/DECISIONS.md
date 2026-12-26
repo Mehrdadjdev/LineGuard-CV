@@ -178,6 +178,7 @@ synthetic parts the change lies between 0.70 and 0.57.
 
 ## D-035 — Input size as an option of the bundle
 Date: 2026-12-26 · Milestone: M8 · Replaces: the fixed 224 x 224 input of the design doc, section 4.2
+Accepted by the owner on 2026-12-26, after the implementation.
 
 Context: the second real part, `screw`, reproduces the published AUROC at the published input
 size, yet at the threshold for 99% recall about half of the good parts are rejected. A short
