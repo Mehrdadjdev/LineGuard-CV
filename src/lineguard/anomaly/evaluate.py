@@ -34,7 +34,10 @@ FloatArray = NDArray[np.float32]
 RECALL_TARGET = 0.99
 
 # Roth et al., CVPR 2022, tables S1 and S2, row "PatchCore-10%" (WideResNet-50-2, 224 px).
-PUBLISHED = {("mvtec", "metal_nut"): {"image_auroc": 1.000, "pixel_auroc": 0.984}}
+PUBLISHED = {
+    ("mvtec", "metal_nut"): {"image_auroc": 1.000, "pixel_auroc": 0.984},
+    ("mvtec", "screw"): {"image_auroc": 0.970, "pixel_auroc": 0.994},
+}
 PUBLISHED_BACKBONE = "wide_resnet50_2"
 PUBLISHED_TOLERANCE = 0.02
 
@@ -267,7 +270,7 @@ def _render_target(backbones: dict[str, Any]) -> str:
         mean = r["deployed_threshold"]["recall"]
         verdict = "reached" if mean >= RECALL_TARGET else "NOT reached"
         parts.append(
-            f"{name}: {verdict}, {mean:.3f} on average, {min(runs):.3f} to {max(runs):.3f}"
+            f"{name}: {verdict}, {mean:.4f} on average, {min(runs):.3f} to {max(runs):.3f}"
         )
     return f"Recall target of {RECALL_TARGET:.0%} (QT-01) on unseen parts: {'; '.join(parts)}."
 

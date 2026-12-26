@@ -6,7 +6,12 @@ import pytest
 
 torch = pytest.importorskip("torch")
 
-from lineguard.anomaly.evaluate import EvaluationConfig, detect_data_source, run_evaluation  # noqa: E402
+from lineguard.anomaly.evaluate import (  # noqa: E402
+    EvaluationConfig,
+    _render_target,
+    detect_data_source,
+    run_evaluation,
+)
 from lineguard.anomaly.inline import capture_crops  # noqa: E402
 from lineguard.data import load_image, scan_category  # noqa: E402
 from lineguard.simulator import write_synthetic_category  # noqa: E402
@@ -73,3 +78,11 @@ def test_evaluation_writes_a_complete_report(root: Path, tmp_path: Path) -> None
     text = path.with_suffix(".md").read_text()
     assert "not accuracy claims" in text
     assert "ROC operating point" in text
+
+
+def test_recall_just_below_the_target_is_not_shown_as_the_target() -> None:
+    runs = [{"recall": 1.0}, {"recall": 0.9796}]
+    line = _render_target(
+        {"resnet18": {"deployed_threshold": {"recall": 0.9898, "repetitions": runs}}}
+    )
+    assert "NOT reached, 0.9898 on average" in line
