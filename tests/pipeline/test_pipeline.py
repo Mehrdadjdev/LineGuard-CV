@@ -148,12 +148,17 @@ def test_close_does_not_wait_for_a_stuck_worker(monkeypatch: pytest.MonkeyPatch)
 
 def test_blocked_worker_times_out_from_the_frame_loop() -> None:
     clock, sink, recorder = SimulatedClock(), MemorySink(), Recorder()
-    release = threading.Event()
-    blocked = FakeInspector(before=lambda _: release.wait(5) and None)
-    pipeline = make(blocked, sink, clock, recorder, True)
+    release, started = threading.Event(), threading.Event()
+
+    def block(_: int) -> None:
+        started.set()
+        release.wait(5)
+
+    pipeline = make(FakeInspector(before=block), sink, clock, recorder, True)
     for frame in belt(1):
         clock.advance_to(frame.t_s)
         pipeline.process_frame(frame)
+    assert started.wait(5)  # otherwise the worker would skip a part that is already late
     assert sink.results == []
     clock.advance(1.0)
     pipeline.check_deadlines()
