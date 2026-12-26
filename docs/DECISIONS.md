@@ -131,3 +131,43 @@ Decision: generated belt parts are rendered at the dataset size and scaled in th
 After the change 0 of 20 windows were below p 0.01.
 Consequences: the drift scenarios include one without drift as a control. The same effect
 is expected on a real line when training images and line images take different paths.
+
+## D-032 — Image quality reference comes from the bundle
+Date: 2026-12-26 · Milestone: M5 · Replaces: detail of design section 4.8
+
+Context: the first window after every start was the reference for brightness and sharpness.
+A station restarted with a dim lamp would have called the dim image normal.
+Decision: `bundle.json` stores brightness and sharpness of the good validation parts next to
+their scores, and the monitoring compares with them from the first window on. The NOK rate
+is still learned from the first window with inspected parts, because it belongs to the
+process and not to the model.
+Consequences: bundles built before this change are refused and must be built again.
+
+## D-033 — A score that is not a number is an inspection error
+Date: 2026-12-26 · Milestone: M5 · Replaces: none
+
+Context: a review showed that a NaN score compared as "below the threshold" and was
+published as OK, the one mistake a fail-safe station must not make.
+Decision: a score that is not finite is published as UNINSPECTED with the reason
+`inspection_error`.
+Consequences: none for normal parts; no image is known to cause such a score.
+
+## D-034 — Corrections to the evaluation after a review
+Date: 2026-12-26 · Milestone: M5 · Replaces: detail of D-030, QT-02 (interval method)
+
+An independent review of code and reports found the following. All reports were generated
+again after the corrections.
+
+- The robustness sweep blurred images that already contained sensor noise. A real lens
+  blurs before the sensor adds noise. The sweep removed the noise, understated the sharpness
+  the monitoring would see, and overstated the damage. The drift now acts in the simulator.
+- Belt runs with dataset images drew from the whole test set. They now show the evaluation
+  half only, so no part has influenced the threshold.
+- Intervals of recall and false-reject rate are exact (Clopper-Pearson) instead of
+  bootstrapped. The bootstrap gives zero width when every part is judged correctly.
+- INT8 and FP32 are compared at the best thread count of each, and all settings are timed in
+  turns. The earlier comparison used a thread count that is slow for FP32.
+- The critical PSI limit is the larger of 0.25 and the 99% quantile of the noise for the
+  given sample sizes. With 40 reference scores, 0.25 is often exceeded by chance.
+- The detector is validated on scenes with other belts and parts than in training.
+- Trigger to acknowledgement is measured per part; the sum of two p95 values is no bound.

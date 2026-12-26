@@ -53,6 +53,7 @@ packages = ["src/lineguard"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra --strict-markers -m 'not weights and not mvtec and not slow'"
+faulthandler_timeout = 180  # shows where a test hangs
 markers = [
     "weights: needs pretrained weights (network on first use)",
     "mvtec: needs the MVTec AD dataset under data/",
