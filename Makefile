@@ -1,4 +1,4 @@
-.PHONY: setup lint type test check demo media
+.PHONY: setup lint type test check demo media readme
 
 setup:
 	uv sync --all-groups
@@ -24,6 +24,10 @@ data/synthetic/synthetic_disc:
 
 artifacts/bundles/synthetic/bundle.json: | data/synthetic/synthetic_disc
 	uv run lineguard build --data data/synthetic --category synthetic_disc --out artifacts/bundles/synthetic
+
+# README.md from tools/readme.template.md and the numbers in docs/reports.
+readme:
+	uv run python tools/readme.py
 
 # The committed GIF. Needs ffmpeg.
 media: demo

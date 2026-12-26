@@ -7,12 +7,44 @@ Hand-over log between working sessions. Rules for writing it are in `AGENTS.md`.
 | Field | Value |
 |---|---|
 | Phase | All milestones implemented |
-| Active milestone | None |
-| Next task | Tag `v0.1.0` (owner's request needed), then the ideas under "Open" in the latest entry |
+| Active milestone | None (M8 closed) |
+| Next task | Tag `v0.1.0` (owner's request needed), then the ideas under "Open" in the latest entries |
 | Working today | Everything listed by `uv run lineguard --help`; `make demo` |
 | Blocking items | None |
 
 ## Log
+
+### 2026-12-26 — M8: second real part, input size
+
+**Done**
+- Task 47: `screw` evaluated. The published AUROC is reproduced (QT-03 rule met), but about
+  half of the good parts are rejected at the threshold for 99% recall.
+- Task 48: `lineguard build --input-size N --max-bank N`; the runtime follows the
+  preprocessing stored in the bundle (D-035).
+- Task 49: `lineguard input-size` and reports for `screw` and `metal_nut`.
+- README is now generated in the repository: `tools/readme.template.md`, `make readme`, and a
+  test that fails when it does not match the reports.
+
+**Verification evidence**
+- `metal_nut` evaluated again after task 48: JSON identical to the report before it.
+- `make check`: 324 passed, 95% coverage. Acceptance tests with weights and MVTec AD: 13 passed.
+- A bundle from before this change still runs. A 384 pixel bundle ran live with an audit log.
+
+**Findings**
+- `screw`: 384 instead of 224 pixels improves AUROC and the false-positive rate at 95% recall
+  for both backbones, on belt crops and on original images. No build is ready for production.
+- `metal_nut`: no clear effect of the input size. An earlier trial had suggested one; it did
+  not hold in complete bundles.
+- Turning the parts to a standard pose gave mixed results in the trial and was not adopted.
+
+**Problems found on the way**
+- The CI run of the commit that closed M7 (`b366ecd`) failed. A test advanced the clock before
+  the worker had taken the part, which a slow runner exposed. The pipeline was right; the
+  test now waits for the worker.
+
+**Open**
+- A camera model with more pixels per part, then `screw` again.
+- A choice of input size on parts that are not used for the final figures.
 
 ### 2026-12-26 — M4 to M7: edge runtime, PLC, trained detector, container
 
@@ -49,7 +81,7 @@ Hand-over log between working sessions. Rules for writing it are in `AGENTS.md`.
   the training libraries instead.
 
 **Open**
-- More MVTec categories, and a rule for the threshold that uses good parts only.
+- A rule for the threshold that uses good parts only.
 - Uneven light, glare and motion blur in the simulator.
 - OPC UA with certificates and user login.
 - Latency on an industrial PC.

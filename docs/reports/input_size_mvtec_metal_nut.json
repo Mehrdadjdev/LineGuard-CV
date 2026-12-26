@@ -1,0 +1,935 @@
+{
+  "command": "lineguard input-size --data data/mvtec --category metal_nut --backbones resnet18 wide_resnet50_2 --sizes 224 320 384 --max-bank 20000 --seed 0",
+  "data_source": "mvtec",
+  "hardware": {
+    "cpu": "Apple M5",
+    "machine": "arm64",
+    "system": "Darwin"
+  },
+  "results": {
+    "max_bank": 20000,
+    "rows": [
+      {
+        "backbone": "resnet18",
+        "bank_size": 13798,
+        "deployed": {
+          "f1": 0.9774799804066874,
+          "f1_ci95_rep0": [
+            0.9504950495049505,
+            1.0
+          ],
+          "false_reject_rate": 0.16363636363636364,
+          "false_reject_rate_ci95_rep0": [
+            0.02283119829995967,
+            0.5177558523601726
+          ],
+          "n_calibration_defective": 45,
+          "n_evaluation_defective": 48,
+          "n_evaluation_good": 11,
+          "recall": 0.9916666666666668,
+          "recall_ci95_rep0": [
+            0.9260272146527198,
+            1.0
+          ],
+          "repetitions": [
+            {
+              "f1": 0.9795918367346939,
+              "false_reject_rate": 0.18181818181818182,
+              "recall": 1.0,
+              "threshold": 1.9013918042182922
+            },
+            {
+              "f1": 0.9696969696969697,
+              "false_reject_rate": 0.2727272727272727,
+              "recall": 1.0,
+              "threshold": 1.892714262008667
+            },
+            {
+              "f1": 0.9896907216494846,
+              "false_reject_rate": 0.09090909090909091,
+              "recall": 1.0,
+              "threshold": 1.9013918042182922
+            },
+            {
+              "f1": 0.9787234042553191,
+              "false_reject_rate": 0.0,
+              "recall": 0.9583333333333334,
+              "threshold": 2.165596604347229
+            },
+            {
+              "f1": 0.9696969696969697,
+              "false_reject_rate": 0.2727272727272727,
+              "recall": 1.0,
+              "threshold": 1.892714262008667
+            }
+          ],
+          "threshold": 1.9013918042182922
+        },
+        "fpr_at_95_recall": 0.0,
+        "image_auroc": 0.9965786901270772,
+        "image_auroc_ci95": [
+          0.9887463343108505,
+          1.0
+        ],
+        "images": "belt",
+        "input_size": 224,
+        "latency_ms": {
+          "extract": {
+            "p50": 6.5324,
+            "p95": 7.2958,
+            "p99": 7.4917
+          },
+          "extract_p50_range": [
+            4.994749557226896,
+            6.962083745747805
+          ],
+          "score": {
+            "p50": 9.2129,
+            "p95": 10.711,
+            "p99": 12.2308
+          },
+          "total": {
+            "p50": 15.6721,
+            "p95": 18.0463,
+            "p99": 19.5662
+          }
+        }
+      },
+      {
+        "backbone": "resnet18",
+        "bank_size": 20000,
+        "deployed": {
+          "f1": 0.965834304018637,
+          "f1_ci95_rep0": [
+            0.9230769230769231,
+            0.9795918367346939
+          ],
+          "false_reject_rate": 0.2545454545454545,
+          "false_reject_rate_ci95_rep0": [
+            0.16748809406370715,
+            0.7662064023406548
+          ],
+          "n_calibration_defective": 45,
+          "n_evaluation_defective": 48,
+          "n_evaluation_good": 11,
+          "recall": 0.9875,
+          "recall_ci95_rep0": [
+            0.9260272146527198,
+            1.0
+          ],
+          "repetitions": [
+            {
+              "f1": 0.9504950495049505,
+              "false_reject_rate": 0.45454545454545453,
+              "recall": 1.0,
+              "threshold": 1.9226184487342834
+            },
+            {
+              "f1": 0.9791666666666666,
+              "false_reject_rate": 0.09090909090909091,
+              "recall": 0.9791666666666666,
+              "threshold": 2.101580262184143
+            },
+            {
+              "f1": 0.9791666666666666,
+              "false_reject_rate": 0.09090909090909091,
+              "recall": 0.9791666666666666,
+              "threshold": 2.101580262184143
+            },
+            {
+              "f1": 0.9791666666666666,
+              "false_reject_rate": 0.09090909090909091,
+              "recall": 0.9791666666666666,
+              "threshold": 2.103525996208191
+            },
+            {
+              "f1": 0.9411764705882353,
+              "false_reject_rate": 0.5454545454545454,
+              "recall": 1.0,
+              "threshold": 1.9531611204147339
+            }
+          ],
+          "threshold": 1.9226184487342834
+        },
+        "fpr_at_95_recall": 0.045454545454545456,
+        "image_auroc": 0.9926686217008798,
+        "image_auroc_ci95": [
+          0.9775171065493646,
+          1.0
+        ],
+        "images": "belt",
+        "input_size": 320,
+        "latency_ms": {
+          "extract": {
+            "p50": 12.9003,
+            "p95": 15.5948,
+            "p99": 15.8088
+          },
+          "extract_p50_range": [
+            12.72047939710319,
+            14.34739539399743
+          ],
+          "score": {
+            "p50": 26.5481,
+            "p95": 30.4964,
+            "p99": 31.3281
+          },
+          "total": {
+            "p50": 39.4116,
+            "p95": 44.9326,
+            "p99": 46.335
+          }
+        }
+      },
+      {
+        "backbone": "resnet18",
+        "bank_size": 20000,
+        "deployed": {
+          "f1": 0.9938144329896907,
+          "f1_ci95_rep0": [
+            1.0,
+            1.0
+          ],
+          "false_reject_rate": 0.05454545454545454,
+          "false_reject_rate_ci95_rep0": [
+            0.0,
+            0.28491415291815436
+          ],
+          "n_calibration_defective": 45,
+          "n_evaluation_defective": 48,
+          "n_evaluation_good": 11,
+          "recall": 1.0,
+          "recall_ci95_rep0": [
+            0.9260272146527198,
+            1.0
+          ],
+          "repetitions": [
+            {
+              "f1": 1.0,
+              "false_reject_rate": 0.0,
+              "recall": 1.0,
+              "threshold": 2.1063320636749268
+            },
+            {
+              "f1": 0.9896907216494846,
+              "false_reject_rate": 0.09090909090909091,
+              "recall": 1.0,
+              "threshold": 2.1192232370376587
+            },
+            {
+              "f1": 0.9896907216494846,
+              "false_reject_rate": 0.09090909090909091,
+              "recall": 1.0,
+              "threshold": 2.092132568359375
+            },
+            {
+              "f1": 0.9896907216494846,
+              "false_reject_rate": 0.09090909090909091,
+              "recall": 1.0,
+              "threshold": 2.092132568359375
+            },
+            {
+              "f1": 1.0,
+              "false_reject_rate": 0.0,
+              "recall": 1.0,
+              "threshold": 2.088340401649475
+            }
+          ],
+          "threshold": 2.1063320636749268
+        },
+        "fpr_at_95_recall": 0.0,
+        "image_auroc": 0.998533724340176,
+        "image_auroc_ci95": [
+          0.9926686217008798,
+          1.0
+        ],
+        "images": "belt",
+        "input_size": 384,
+        "latency_ms": {
+          "extract": {
+            "p50": 18.0818,
+            "p95": 19.0932,
+            "p99": 19.6229
+          },
+          "extract_p50_range": [
+            17.960937460884452,
+            18.17139587365091
+          ],
+          "score": {
+            "p50": 36.6356,
+            "p95": 41.0631,
+            "p99": 41.7627
+          },
+          "total": {
+            "p50": 54.446,
+            "p95": 59.2687,
+            "p99": 59.7972
+          }
+        }
+      },
+      {
+        "backbone": "resnet18",
+        "bank_size": 13798,
+        "deployed": {
+          "f1": 0.9638610679999828,
+          "f1_ci95_rep0": [
+            0.9504950495049505,
+            1.0
+          ],
+          "false_reject_rate": 0.2909090909090909,
+          "false_reject_rate_ci95_rep0": [
+            0.02283119829995967,
+            0.5177558523601726
+          ],
+          "n_calibration_defective": 45,
+          "n_evaluation_defective": 48,
+          "n_evaluation_good": 11,
+          "recall": 0.9916666666666668,
+          "recall_ci95_rep0": [
+            0.9260272146527198,
+            1.0
+          ],
+          "repetitions": [
+            {
+              "f1": 0.9795918367346939,
+              "false_reject_rate": 0.18181818181818182,
+              "recall": 1.0,
+              "threshold": 1.864840567111969
+            },
+            {
+              "f1": 0.9504950495049505,
+              "false_reject_rate": 0.45454545454545453,
+              "recall": 1.0,
+              "threshold": 1.849532127380371
+            },
+            {
+              "f1": 0.96,
+              "false_reject_rate": 0.36363636363636365,
+              "recall": 1.0,
+              "threshold": 1.8657892346382141
+            },
+            {
+              "f1": 0.9787234042553191,
+              "false_reject_rate": 0.0,
+              "recall": 0.9583333333333334,
+              "threshold": 2.145737648010254
+            },
+            {
+              "f1": 0.9504950495049505,
+              "false_reject_rate": 0.45454545454545453,
+              "recall": 1.0,
+              "threshold": 1.8433725237846375
+            }
+          ],
+          "threshold": 1.864840567111969
+        },
+        "fpr_at_95_recall": 0.0,
+        "image_auroc": 0.9960899315738025,
+        "image_auroc_ci95": [
+          0.9862903225806452,
+          1.0
+        ],
+        "images": "original",
+        "input_size": 224
+      },
+      {
+        "backbone": "resnet18",
+        "bank_size": 20000,
+        "deployed": {
+          "f1": 0.9917096219931271,
+          "f1_ci95_rep0": [
+            1.0,
+            1.0
+          ],
+          "false_reject_rate": 0.05454545454545454,
+          "false_reject_rate_ci95_rep0": [
+            0.0,
+            0.28491415291815436
+          ],
+          "n_calibration_defective": 45,
+          "n_evaluation_defective": 48,
+          "n_evaluation_good": 11,
+          "recall": 0.9958333333333332,
+          "recall_ci95_rep0": [
+            0.9260272146527198,
+            1.0
+          ],
+          "repetitions": [
+            {
+              "f1": 1.0,
+              "false_reject_rate": 0.0,
+              "recall": 1.0,
+              "threshold": 2.0670725107192993
+            },
+            {
+              "f1": 0.9896907216494846,
+              "false_reject_rate": 0.09090909090909091,
+              "recall": 1.0,
+              "threshold": 2.114532947540283
+            },
+            {
+              "f1": 0.9896907216494846,
+              "false_reject_rate": 0.09090909090909091,
+              "recall": 1.0,
+              "threshold": 2.114532947540283
+            },
+            {
+              "f1": 0.9791666666666666,
+              "false_reject_rate": 0.09090909090909091,
+              "recall": 0.9791666666666666,
+              "threshold": 2.159688353538513
+            },
+            {
+              "f1": 1.0,
+              "false_reject_rate": 0.0,
+              "recall": 1.0,
+              "threshold": 2.089157462120056
+            }
+          ],
+          "threshold": 2.0670725107192993
+        },
+        "fpr_at_95_recall": 0.045454545454545456,
+        "image_auroc": 0.9965786901270772,
+        "image_auroc_ci95": [
+          0.9863147605083088,
+          1.0
+        ],
+        "images": "original",
+        "input_size": 320
+      },
+      {
+        "backbone": "resnet18",
+        "bank_size": 20000,
+        "deployed": {
+          "f1": 0.9853037946918184,
+          "f1_ci95_rep0": [
+            0.945054945054945,
+            1.0
+          ],
+          "false_reject_rate": 0.05454545454545454,
+          "false_reject_rate_ci95_rep0": [
+            0.0,
+            0.28491415291815436
+          ],
+          "n_calibration_defective": 45,
+          "n_evaluation_defective": 48,
+          "n_evaluation_good": 11,
+          "recall": 0.9833333333333334,
+          "recall_ci95_rep0": [
+            0.8574590267986226,
+            0.994913532069967
+          ],
+          "repetitions": [
+            {
+              "f1": 0.9787234042553191,
+              "false_reject_rate": 0.0,
+              "recall": 0.9583333333333334,
+              "threshold": 2.1938953399658203
+            },
+            {
+              "f1": 0.9896907216494846,
+              "false_reject_rate": 0.09090909090909091,
+              "recall": 1.0,
+              "threshold": 2.1600993871688843
+            },
+            {
+              "f1": 0.9896907216494846,
+              "false_reject_rate": 0.09090909090909091,
+              "recall": 1.0,
+              "threshold": 2.1311099529266357
+            },
+            {
+              "f1": 0.9896907216494846,
+              "false_reject_rate": 0.09090909090909091,
+              "recall": 1.0,
+              "threshold": 2.1218578815460205
+            },
+            {
+              "f1": 0.9787234042553191,
+              "false_reject_rate": 0.0,
+              "recall": 0.9583333333333334,
+              "threshold": 2.1938953399658203
+            }
+          ],
+          "threshold": 2.1938953399658203
+        },
+        "fpr_at_95_recall": 0.0,
+        "image_auroc": 0.9995112414467253,
+        "image_auroc_ci95": [
+          0.9970674486803519,
+          1.0
+        ],
+        "images": "original",
+        "input_size": 384
+      },
+      {
+        "backbone": "wide_resnet50_2",
+        "bank_size": 13798,
+        "deployed": {
+          "f1": 0.9917525773195877,
+          "f1_ci95_rep0": [
+            0.9696969696969697,
+            1.0
+          ],
+          "false_reject_rate": 0.07272727272727272,
+          "false_reject_rate_ci95_rep0": [
+            0.002298972213814269,
+            0.4127799169883827
+          ],
+          "n_calibration_defective": 45,
+          "n_evaluation_defective": 48,
+          "n_evaluation_good": 11,
+          "recall": 1.0,
+          "recall_ci95_rep0": [
+            0.9260272146527198,
+            1.0
+          ],
+          "repetitions": [
+            {
+              "f1": 0.9896907216494846,
+              "false_reject_rate": 0.09090909090909091,
+              "recall": 1.0,
+              "threshold": 2.103030204772949
+            },
+            {
+              "f1": 0.9896907216494846,
+              "false_reject_rate": 0.09090909090909091,
+              "recall": 1.0,
+              "threshold": 2.1076714992523193
+            },
+            {
+              "f1": 0.9896907216494846,
+              "false_reject_rate": 0.09090909090909091,
+              "recall": 1.0,
+              "threshold": 2.1115102767944336
+            },
+            {
+              "f1": 0.9896907216494846,
+              "false_reject_rate": 0.09090909090909091,
+              "recall": 1.0,
+              "threshold": 2.1225677728652954
+            },
+            {
+              "f1": 1.0,
+              "false_reject_rate": 0.0,
+              "recall": 1.0,
+              "threshold": 2.0884523391723633
+            }
+          ],
+          "threshold": 2.103030204772949
+        },
+        "fpr_at_95_recall": 0.0,
+        "image_auroc": 0.9980449657869013,
+        "image_auroc_ci95": [
+          0.9921798631476051,
+          1.0
+        ],
+        "images": "belt",
+        "input_size": 224,
+        "latency_ms": {
+          "extract": {
+            "p50": 29.6407,
+            "p95": 30.8662,
+            "p99": 31.9428
+          },
+          "extract_p50_range": [
+            29.52662482857704,
+            29.851687606424093
+          ],
+          "score": {
+            "p50": 28.336,
+            "p95": 32.9758,
+            "p99": 33.5469
+          },
+          "total": {
+            "p50": 58.2219,
+            "p95": 62.8596,
+            "p99": 63.9513
+          }
+        }
+      },
+      {
+        "backbone": "wide_resnet50_2",
+        "bank_size": 20000,
+        "deployed": {
+          "f1": 0.9771876118868599,
+          "f1_ci95_rep0": [
+            0.9504950495049505,
+            1.0
+          ],
+          "false_reject_rate": 0.1272727272727273,
+          "false_reject_rate_ci95_rep0": [
+            0.02283119829995967,
+            0.5177558523601726
+          ],
+          "n_calibration_defective": 45,
+          "n_evaluation_defective": 48,
+          "n_evaluation_good": 11,
+          "recall": 0.9833333333333332,
+          "recall_ci95_rep0": [
+            0.9260272146527198,
+            1.0
+          ],
+          "repetitions": [
+            {
+              "f1": 0.9795918367346939,
+              "false_reject_rate": 0.18181818181818182,
+              "recall": 1.0,
+              "threshold": 2.175395369529724
+            },
+            {
+              "f1": 0.9791666666666666,
+              "false_reject_rate": 0.09090909090909091,
+              "recall": 0.9791666666666666,
+              "threshold": 2.258348226547241
+            },
+            {
+              "f1": 0.968421052631579,
+              "false_reject_rate": 0.09090909090909091,
+              "recall": 0.9583333333333334,
+              "threshold": 2.3690446615219116
+            },
+            {
+              "f1": 0.9791666666666666,
+              "false_reject_rate": 0.09090909090909091,
+              "recall": 0.9791666666666666,
+              "threshold": 2.270998477935791
+            },
+            {
+              "f1": 0.9795918367346939,
+              "false_reject_rate": 0.18181818181818182,
+              "recall": 1.0,
+              "threshold": 2.2064229249954224
+            }
+          ],
+          "threshold": 2.175395369529724
+        },
+        "fpr_at_95_recall": 0.0,
+        "image_auroc": 0.9970674486803519,
+        "image_auroc_ci95": [
+          0.9897360703812317,
+          1.0
+        ],
+        "images": "belt",
+        "input_size": 320,
+        "latency_ms": {
+          "extract": {
+            "p50": 56.3808,
+            "p95": 61.7548,
+            "p99": 62.6376
+          },
+          "extract_p50_range": [
+            56.093875085935,
+            56.73362500965595
+          ],
+          "score": {
+            "p50": 90.4776,
+            "p95": 101.0333,
+            "p99": 102.3418
+          },
+          "total": {
+            "p50": 147.5559,
+            "p95": 159.7158,
+            "p99": 160.817
+          }
+        }
+      },
+      {
+        "backbone": "wide_resnet50_2",
+        "bank_size": 20000,
+        "deployed": {
+          "f1": 0.9773577612863328,
+          "f1_ci95_rep0": [
+            0.9504950495049505,
+            1.0
+          ],
+          "false_reject_rate": 0.14545454545454545,
+          "false_reject_rate_ci95_rep0": [
+            0.02283119829995967,
+            0.5177558523601726
+          ],
+          "n_calibration_defective": 45,
+          "n_evaluation_defective": 48,
+          "n_evaluation_good": 11,
+          "recall": 0.9875,
+          "recall_ci95_rep0": [
+            0.9260272146527198,
+            1.0
+          ],
+          "repetitions": [
+            {
+              "f1": 0.9795918367346939,
+              "false_reject_rate": 0.18181818181818182,
+              "recall": 1.0,
+              "threshold": 2.2843044996261597
+            },
+            {
+              "f1": 0.9791666666666666,
+              "false_reject_rate": 0.09090909090909091,
+              "recall": 0.9791666666666666,
+              "threshold": 2.443816304206848
+            },
+            {
+              "f1": 0.9791666666666666,
+              "false_reject_rate": 0.09090909090909091,
+              "recall": 0.9791666666666666,
+              "threshold": 2.4495480060577393
+            },
+            {
+              "f1": 0.9791666666666666,
+              "false_reject_rate": 0.09090909090909091,
+              "recall": 0.9791666666666666,
+              "threshold": 2.443816304206848
+            },
+            {
+              "f1": 0.9696969696969697,
+              "false_reject_rate": 0.2727272727272727,
+              "recall": 1.0,
+              "threshold": 2.287399411201477
+            }
+          ],
+          "threshold": 2.2843044996261597
+        },
+        "fpr_at_95_recall": 0.0,
+        "image_auroc": 0.9970674486803519,
+        "image_auroc_ci95": [
+          0.9892473118279571,
+          1.0
+        ],
+        "images": "belt",
+        "input_size": 384,
+        "latency_ms": {
+          "extract": {
+            "p50": 77.7857,
+            "p95": 89.5032,
+            "p99": 91.7425
+          },
+          "extract_p50_range": [
+            75.78264619223773,
+            85.29062452726066
+          ],
+          "score": {
+            "p50": 130.9937,
+            "p95": 149.1424,
+            "p99": 152.6294
+          },
+          "total": {
+            "p50": 209.4327,
+            "p95": 235.185,
+            "p99": 240.0238
+          }
+        }
+      },
+      {
+        "backbone": "wide_resnet50_2",
+        "bank_size": 13798,
+        "deployed": {
+          "f1": 0.9831121687196716,
+          "f1_ci95_rep0": [
+            0.9473684210526315,
+            1.0
+          ],
+          "false_reject_rate": 0.01818181818181818,
+          "false_reject_rate_ci95_rep0": [
+            0.002298972213814269,
+            0.4127799169883827
+          ],
+          "n_calibration_defective": 45,
+          "n_evaluation_defective": 48,
+          "n_evaluation_good": 11,
+          "recall": 0.9708333333333332,
+          "recall_ci95_rep0": [
+            0.8893038394068478,
+            0.9994726847465769
+          ],
+          "repetitions": [
+            {
+              "f1": 0.9791666666666666,
+              "false_reject_rate": 0.09090909090909091,
+              "recall": 0.9791666666666666,
+              "threshold": 2.198262095451355
+            },
+            {
+              "f1": 0.9787234042553191,
+              "false_reject_rate": 0.0,
+              "recall": 0.9583333333333334,
+              "threshold": 2.2275010347366333
+            },
+            {
+              "f1": 0.9894736842105263,
+              "false_reject_rate": 0.0,
+              "recall": 0.9791666666666666,
+              "threshold": 2.211063027381897
+            },
+            {
+              "f1": 0.9894736842105263,
+              "false_reject_rate": 0.0,
+              "recall": 0.9791666666666666,
+              "threshold": 2.211063027381897
+            },
+            {
+              "f1": 0.9787234042553191,
+              "false_reject_rate": 0.0,
+              "recall": 0.9583333333333334,
+              "threshold": 2.2275010347366333
+            }
+          ],
+          "threshold": 2.198262095451355
+        },
+        "fpr_at_95_recall": 0.0,
+        "image_auroc": 0.9995112414467253,
+        "image_auroc_ci95": [
+          0.9970674486803519,
+          1.0
+        ],
+        "images": "original",
+        "input_size": 224
+      },
+      {
+        "backbone": "wide_resnet50_2",
+        "bank_size": 20000,
+        "deployed": {
+          "f1": 0.9833762886597939,
+          "f1_ci95_rep0": [
+            0.9696969696969697,
+            1.0
+          ],
+          "false_reject_rate": 0.09090909090909091,
+          "false_reject_rate_ci95_rep0": [
+            0.002298972213814269,
+            0.4127799169883827
+          ],
+          "n_calibration_defective": 45,
+          "n_evaluation_defective": 48,
+          "n_evaluation_good": 11,
+          "recall": 0.9875,
+          "recall_ci95_rep0": [
+            0.9260272146527198,
+            1.0
+          ],
+          "repetitions": [
+            {
+              "f1": 0.9896907216494846,
+              "false_reject_rate": 0.09090909090909091,
+              "recall": 1.0,
+              "threshold": 2.267266273498535
+            },
+            {
+              "f1": 0.9791666666666666,
+              "false_reject_rate": 0.09090909090909091,
+              "recall": 0.9791666666666666,
+              "threshold": 2.3676586151123047
+            },
+            {
+              "f1": 0.9791666666666666,
+              "false_reject_rate": 0.09090909090909091,
+              "recall": 0.9791666666666666,
+              "threshold": 2.388133406639099
+            },
+            {
+              "f1": 0.9791666666666666,
+              "false_reject_rate": 0.09090909090909091,
+              "recall": 0.9791666666666666,
+              "threshold": 2.375733733177185
+            },
+            {
+              "f1": 0.9896907216494846,
+              "false_reject_rate": 0.09090909090909091,
+              "recall": 1.0,
+              "threshold": 2.2139904499053955
+            }
+          ],
+          "threshold": 2.267266273498535
+        },
+        "fpr_at_95_recall": 0.0,
+        "image_auroc": 0.9990224828934506,
+        "image_auroc_ci95": [
+          0.9950879765395895,
+          1.0
+        ],
+        "images": "original",
+        "input_size": 320
+      },
+      {
+        "backbone": "wide_resnet50_2",
+        "bank_size": 20000,
+        "deployed": {
+          "f1": 0.9938144329896907,
+          "f1_ci95_rep0": [
+            1.0,
+            1.0
+          ],
+          "false_reject_rate": 0.05454545454545454,
+          "false_reject_rate_ci95_rep0": [
+            0.0,
+            0.28491415291815436
+          ],
+          "n_calibration_defective": 45,
+          "n_evaluation_defective": 48,
+          "n_evaluation_good": 11,
+          "recall": 1.0,
+          "recall_ci95_rep0": [
+            0.9260272146527198,
+            1.0
+          ],
+          "repetitions": [
+            {
+              "f1": 1.0,
+              "false_reject_rate": 0.0,
+              "recall": 1.0,
+              "threshold": 2.423035740852356
+            },
+            {
+              "f1": 0.9896907216494846,
+              "false_reject_rate": 0.09090909090909091,
+              "recall": 1.0,
+              "threshold": 2.478416085243225
+            },
+            {
+              "f1": 0.9896907216494846,
+              "false_reject_rate": 0.09090909090909091,
+              "recall": 1.0,
+              "threshold": 2.475998640060425
+            },
+            {
+              "f1": 0.9896907216494846,
+              "false_reject_rate": 0.09090909090909091,
+              "recall": 1.0,
+              "threshold": 2.475998640060425
+            },
+            {
+              "f1": 1.0,
+              "false_reject_rate": 0.0,
+              "recall": 1.0,
+              "threshold": 2.4355862140655518
+            }
+          ],
+          "threshold": 2.423035740852356
+        },
+        "fpr_at_95_recall": 0.0,
+        "image_auroc": 0.9995112414467253,
+        "image_auroc_ci95": [
+          0.9970674486803519,
+          1.0
+        ],
+        "images": "original",
+        "input_size": 384
+      }
+    ],
+    "threads": 4
+  },
+  "seed": 0,
+  "title": "Network input size: mvtec / metal_nut",
+  "versions": {
+    "asyncua": "3.0.1",
+    "numpy": "2.5.5",
+    "onnx": "1.24.0",
+    "onnxruntime": "1.32.0",
+    "opencv-python-headless": "5.1.0.95",
+    "python": "3.12.13",
+    "scikit-learn": "1.10.0",
+    "scipy": "1.18.1",
+    "timm": "1.0.32",
+    "torch": "2.16.0"
+  }
+}

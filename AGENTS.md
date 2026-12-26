@@ -42,6 +42,7 @@ Available from the end of milestone M1 (task 01 creates them).
 | `make type` | `mypy src` |
 | `make test` | Default test run (no network, no datasets, no pretrained weights) |
 | `make check` | Lint, type check and tests; the gate for every task |
+| `make readme` | Write `README.md` from `tools/readme.template.md` and the reports |
 | `make demo` | Generate parts, build the bundle, write `artifacts/demo.mp4` |
 | `uv run lineguard --help` | CLI entry point |
 
@@ -57,6 +58,7 @@ docs/reports/       generated benchmark and evaluation reports (committed)
 src/lineguard/      config, data, simulator, detection, tracking, anomaly, export,
                     runtime, pipeline, plc, audit, monitoring, api, cli
 tests/              mirrors src/lineguard
+tools/              README template and its generator
 docker/             edge container
 notes/              owner's private notes (gitignored)
 ```
@@ -91,7 +93,8 @@ notes/              owner's private notes (gitignored)
 
 **Honesty of results**
 - Every number in the README comes from a file in `docs/reports/` that a documented
-  command regenerates. Reports are never edited by hand.
+  command regenerates. Edit `tools/readme.template.md`, never `README.md`, then run
+  `make readme`. Reports are never edited by hand.
 - Results on synthetic parts are labelled synthetic. Simulated components (camera, belt,
   PLC, reject gate) are called simulated wherever they are described.
 - If a result is unfavourable (for example INT8 is not faster), report it as measured.

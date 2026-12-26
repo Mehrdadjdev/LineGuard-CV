@@ -57,6 +57,35 @@ is partly bought with recall. Each evaluation half has only 11 good and 48
 defective parts: the intervals are wide, and the report lists them. Time: FP32, 10% coreset, 4 threads
 ([benchmark](docs/reports/benchmark_mvtec_metal_nut.md)).
 
+### A harder part: MVTec AD `screw`
+
+Screws lie in any orientation, and their defects cover a much smaller share of the image
+than those of `metal_nut`. The paper's figure is reproduced here as well (image AUROC 0.975, published 0.970,
+[report](docs/reports/anomaly_mvtec_screw.md)), and the model is still not usable on a line:
+at the shipped threshold, ResNet-18 rejects 62.9% of the good screws and
+WideResNet-50-2 45.7%. A high AUROC does not make a part inspectable.
+
+The input size of the network is one lever, the resolution of the camera the other:
+
+| images | backbone, input | image AUROC | false-positive rate at 95% recall | recall at the shipped threshold | good parts rejected | time per part, p50 |
+|---|---|---|---|---|---|---|
+| simulated camera, 256 px per part | ResNet-18, 224 | 0.947 | 34.1% | 97.3% | 53.3% | 20 ms |
+| | ResNet-18, 384 | 0.970 | 19.5% | 97.3% | 33.3% | 55 ms |
+| | WideResNet-50-2, 224 | 0.934 | 34.1% | 98.0% | 60.0% | 78 ms |
+| | WideResNet-50-2, 384 | 0.974 | 9.8% | 98.6% | 39.0% | 214 ms |
+| original, 1024 px per part | ResNet-18, 224 | 0.929 | 34.1% | 99.0% | 62.9% | |
+| | ResNet-18, 384 | 0.972 | 7.3% | 96.9% | 20.0% | |
+
+On this part, 384 pixels rank the parts better than 224 in every combination tested. The small
+backbone at 384 scores higher than the large one at 224 and is faster. The original images
+bring the false-positive rate down further, so on a real line I would look at the camera
+before a bigger model. None of these builds is ready for production. With 21 good
+screws per evaluation half, the false-reject rates of the splits vary widely, and because the
+sizes were compared on the test set, the best rows are optimistic. On `metal_nut` the input
+size makes no clear difference
+(reports: [screw](docs/reports/input_size_mvtec_screw.md),
+[metal_nut](docs/reports/input_size_mvtec_metal_nut.md)).
+
 ### The station
 
 | | measured | target |
@@ -164,6 +193,7 @@ With [MVTec AD](https://www.mvtec.com/company/research/datasets/mvtec-ad) unpack
 
 ```bash
 uv run lineguard evaluate --data data/mvtec --category metal_nut
+uv run lineguard input-size --data data/mvtec --category screw
 ```
 
 `uv run lineguard --help` lists the other commands: `bench`, `robustness`,
@@ -175,8 +205,9 @@ uv run lineguard evaluate --data data/mvtec --category metal_nut
   test images. Showing 99% recall with 95% confidence takes about 300 defective parts without
   a single miss. One good part more or less moves the false-reject rate by several points.
 - **The threshold needs labelled defects**, although the model itself does not.
-- **One real product.** Only `metal_nut` was evaluated. Thresholds and drift limits are per
-  product and have to be measured again for another one.
+- **Two real products, one of them not solved.** The threshold, the input size and the drift
+  limits belong to a product. The drift limits were measured on `metal_nut` and on generated
+  parts only.
 - **Images on a belt are not a camera on a belt.** MVTec parts are pasted into a simulated
   scene. Drift means uniform brightness and Gaussian blur. Glare, uneven light, motion blur and dirt
   on the lens are missing.
@@ -188,7 +219,7 @@ uv run lineguard evaluate --data data/mvtec --category metal_nut
 
 ## Status
 
-All seven milestones are implemented.
+All milestones are implemented.
 
 | # | Milestone | Evidence |
 |---|---|---|
@@ -199,6 +230,7 @@ All seven milestones are implemented.
 | M5 | PLC, fail-safe, audit, monitoring, API | [Station](docs/reports/station_synthetic_synthetic_disc.md), robustness: [ResNet-18](docs/reports/robustness_mvtec_metal_nut_resnet18.md), [WideResNet-50-2](docs/reports/robustness_mvtec_metal_nut_wide_resnet50_2.md), [synthetic](docs/reports/robustness_synthetic_synthetic_disc_resnet18.md) |
 | M6 | Trained detector against the classical one | [Comparison](docs/reports/detector_comparison.md), training: [320 x 180](docs/reports/detector_training_320x180.md), [640 x 360](docs/reports/detector_training_640x360.md) |
 | M7 | Edge container, demo | CI job `edge-container` |
+| M8 | Second real part, input size | [screw](docs/reports/anomaly_mvtec_screw.md), input size: [screw](docs/reports/input_size_mvtec_screw.md), [metal_nut](docs/reports/input_size_mvtec_metal_nut.md) |
 
 ## Documents
 

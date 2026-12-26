@@ -2,6 +2,8 @@
 
 import json
 import re
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -38,3 +40,10 @@ def test_media_are_listed_and_synthetic() -> None:
     files = {p.name for p in MEDIA.iterdir() if p.name != "MANIFEST.json"}
     assert {e["file"] for e in entries} == files
     assert all(e["data_source"] == "synthetic" and e["command"] for e in entries)
+
+
+def test_readme_numbers_come_from_the_reports() -> None:
+    """Fails after a report or the template has changed until ``make readme`` has run."""
+    command = [sys.executable, str(ROOT / "tools" / "readme.py"), "--check"]
+    done = subprocess.run(command, capture_output=True, text=True, check=False)
+    assert done.returncode == 0, done.stdout + done.stderr

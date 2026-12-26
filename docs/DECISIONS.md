@@ -181,7 +181,8 @@ Date: 2026-12-26 · Milestone: M8 · Replaces: the fixed 224 x 224 input of the 
 
 Context: the second real part, `screw`, reproduces the published AUROC at the published input
 size, yet at the threshold for 99% recall about half of the good parts are rejected. A short
-trial pointed to the input size: at 224 pixels a thread flank is about as wide as one patch.
+trial pointed to the input size: at 224, one patch covers 32 x 32 pixels of the original image,
+and the defects are small.
 Decision:
 - `lineguard build --input-size N` sets the input size (multiple of 32). The bundle already
   stores its preprocessing, and the runtime now follows it instead of insisting on 224. The
@@ -199,3 +200,7 @@ results, and it adds a step that can fail on the line.
 Consequences: the sizes are compared on the test set, so the best row of the report is
 optimistic. A real project chooses the size on parts that are not used for the final figure.
 Existing bundles stay valid.
+Result: on `screw` a larger input improves the ranking for both backbones and both image
+sources. On belt crops the false-reject rate stays high at every size; the original images do
+better at 320 and 384, which points to the camera resolution as the next limit. On `metal_nut` there is no clear effect. The default stays 224.
+WideResNet-50-2 above 224 exceeds the 150 ms of NFR-02 on the reference laptop.
