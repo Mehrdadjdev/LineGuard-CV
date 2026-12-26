@@ -11,7 +11,8 @@ Recall and false-reject rate are measured at a threshold that is set for 99% rec
 on one half of the test set and judged on the other half (11 good,
 48 defective): mean and range of 5 random splits.
 
-**Read with care.** The sizes are compared on the test set, so the best row is optimistic. With
+**Read with care.** The sizes are compared on the test set, so the best row is optimistic; the
+section "Size chosen without the evaluation parts" removes this effect. With
 this few good parts, one part changes the false-reject rate of a split by
 0.091. A false-reject rate can only be compared between rows with
 a similar recall; AUROC and FPR at 95% recall do not depend on a threshold.
@@ -43,6 +44,19 @@ What a camera with a higher resolution could give.
 | wide_resnet50_2 | 320 | 20000 | 0.999 | [0.995, 1.000] | 0.000 | 0.988 (0.979 to 1.000) | 0.091 (0.091 to 0.091) |
 | wide_resnet50_2 | 384 | 20000 | 1.000 | [0.997, 1.000] | 0.000 | 1.000 (1.000 to 1.000) | 0.055 (0.000 to 0.091) |
 
+## Size chosen without the evaluation parts
+
+In every split, the size with the highest AUROC on the calibration half is used, and recall,
+false-reject rate and AUROC come from the other half (means of 5 splits). This is
+the honest figure for the whole procedure, the choice of the size included.
+
+| backbone | images | chosen sizes | image AUROC | recall | false-reject rate |
+|---|---|---|---|---|---|
+| resnet18 | belt | 384, 320, 320, 224, 384 | 0.993 | 0.983 | 0.036 |
+| resnet18 | original | 384, 320, 320, 224, 384 | 0.997 | 0.975 | 0.036 |
+| wide_resnet50_2 | belt | 224, 384, 320, 384, 320 | 0.997 | 0.983 | 0.109 |
+| wide_resnet50_2 | original | 224, 224, 224, 224, 224 | 1.000 | 0.971 | 0.018 |
+
 ## Latency per part (ms)
 
 Belt crops, 4 threads on a laptop CPU, 90 parts after
@@ -50,9 +64,9 @@ Belt crops, 4 threads on a laptop CPU, 90 parts after
 
 | backbone | input | extract p50 | score p50 | total p50 | total p95 |
 |---|---|---|---|---|---|
-| resnet18 | 224 | 6.532 | 9.213 | 15.672 | 18.046 |
-| resnet18 | 320 | 12.900 | 26.548 | 39.412 | 44.933 |
-| resnet18 | 384 | 18.082 | 36.636 | 54.446 | 59.269 |
-| wide_resnet50_2 | 224 | 29.641 | 28.336 | 58.222 | 62.860 |
-| wide_resnet50_2 | 320 | 56.381 | 90.478 | 147.556 | 159.716 |
-| wide_resnet50_2 | 384 | 77.786 | 130.994 | 209.433 | 235.185 |
+| resnet18 | 224 | 6.121 | 9.024 | 15.150 | 16.614 |
+| resnet18 | 320 | 12.993 | 27.432 | 40.621 | 45.873 |
+| resnet18 | 384 | 18.044 | 36.757 | 54.530 | 59.239 |
+| wide_resnet50_2 | 224 | 29.763 | 26.394 | 56.402 | 61.808 |
+| wide_resnet50_2 | 320 | 56.670 | 89.246 | 146.474 | 156.521 |
+| wide_resnet50_2 | 384 | 80.805 | 128.952 | 208.973 | 227.393 |

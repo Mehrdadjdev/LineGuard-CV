@@ -126,7 +126,12 @@ def _others() -> dict[str, str]:
 def _input_size(category: str, prefix: str) -> dict[str, str]:
     values = {}
     names = {R18: "r18", WRN: "wrn"}
-    for row in _results(f"input_size_mvtec_{category}")["rows"]:
+    results = _results(f"input_size_mvtec_{category}")
+    for choice in results["selection"]:
+        key = f"{prefix}_{choice['images']}_{names[choice['backbone']]}_chosen"
+        values[f"{key}_recall"] = _percent(choice["recall"])
+        values[f"{key}_frr"] = _percent(choice["false_reject_rate"])
+    for row in results["rows"]:
         key = f"{prefix}_{row['images']}_{names[row['backbone']]}_{row['input_size']}"
         values[f"{key}_auc"] = f"{row['image_auroc']:.3f}"
         values[f"{key}_fpr"] = _percent(row["fpr_at_95_recall"])

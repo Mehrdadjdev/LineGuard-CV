@@ -69,20 +69,25 @@ The input size of the network is one lever, the resolution of the camera the oth
 
 | images | backbone, input | image AUROC | false-positive rate at 95% recall | recall at the shipped threshold | good parts rejected | time per part, p50 |
 |---|---|---|---|---|---|---|
-| simulated camera, 256 px per part | ResNet-18, 224 | 0.947 | 34.1% | 97.3% | 53.3% | 20 ms |
+| simulated camera, 256 px per part | ResNet-18, 224 | 0.947 | 34.1% | 97.3% | 53.3% | 19 ms |
 | | ResNet-18, 384 | 0.970 | 19.5% | 97.3% | 33.3% | 55 ms |
-| | WideResNet-50-2, 224 | 0.934 | 34.1% | 98.0% | 60.0% | 78 ms |
-| | WideResNet-50-2, 384 | 0.974 | 9.8% | 98.6% | 39.0% | 214 ms |
+| | WideResNet-50-2, 224 | 0.934 | 34.1% | 98.0% | 60.0% | 75 ms |
+| | WideResNet-50-2, 384 | 0.974 | 9.8% | 98.6% | 39.0% | 202 ms |
 | original, 1024 px per part | ResNet-18, 224 | 0.929 | 34.1% | 99.0% | 62.9% | |
 | | ResNet-18, 384 | 0.972 | 7.3% | 96.9% | 20.0% | |
 
 On this part, 384 pixels rank the parts better than 224 in every combination tested. The small
 backbone at 384 scores higher than the large one at 224 and is faster. The original images
 bring the false-positive rate down further, so on a real line I would look at the camera
-before a bigger model. None of these builds is ready for production. With 21 good
-screws per evaluation half, the false-reject rates of the splits vary widely, and because the
-sizes were compared on the test set, the best rows are optimistic. On `metal_nut` the input
-size makes no clear difference
+before a bigger model.
+
+The table compares sizes on the test set, so its best rows are optimistic. When size and
+threshold are both chosen on one half of the parts and judged on the other, ResNet-18 rejects
+45.7% of the good screws at 96.9% recall on
+belt images, and 15.2% at 96.9% on
+the originals. None of these builds is ready for production. With 21 good screws
+per evaluation half, the rates also vary widely between splits. On `metal_nut` the input size
+makes no clear difference
 (reports: [screw](docs/reports/input_size_mvtec_screw.md),
 [metal_nut](docs/reports/input_size_mvtec_metal_nut.md)).
 

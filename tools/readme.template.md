@@ -79,10 +79,15 @@ The input size of the network is one lever, the resolution of the camera the oth
 On this part, 384 pixels rank the parts better than 224 in every combination tested. The small
 backbone at 384 scores higher than the large one at 224 and is faster. The original images
 bring the false-positive rate down further, so on a real line I would look at the camera
-before a bigger model. None of these builds is ready for production. With {{screw_n_good}} good
-screws per evaluation half, the false-reject rates of the splits vary widely, and because the
-sizes were compared on the test set, the best rows are optimistic. On `metal_nut` the input
-size makes no clear difference
+before a bigger model.
+
+The table compares sizes on the test set, so its best rows are optimistic. When size and
+threshold are both chosen on one half of the parts and judged on the other, ResNet-18 rejects
+{{screw_belt_r18_chosen_frr}} of the good screws at {{screw_belt_r18_chosen_recall}} recall on
+belt images, and {{screw_original_r18_chosen_frr}} at {{screw_original_r18_chosen_recall}} on
+the originals. None of these builds is ready for production. With {{screw_n_good}} good screws
+per evaluation half, the rates also vary widely between splits. On `metal_nut` the input size
+makes no clear difference
 (reports: [screw](docs/reports/input_size_mvtec_screw.md),
 [metal_nut](docs/reports/input_size_mvtec_metal_nut.md)).
 

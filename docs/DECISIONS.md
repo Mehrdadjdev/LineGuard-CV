@@ -199,7 +199,8 @@ Decision:
 Not adopted: turning each part to a standard pose before inspection. The trial gave mixed
 results, and it adds a step that can fail on the line.
 Consequences: the sizes are compared on the test set, so the best row of the report is
-optimistic. A real project chooses the size on parts that are not used for the final figure.
+optimistic. The report therefore also gives the result of the whole procedure: size and
+threshold chosen on one half of the test set, judged on the other half.
 Existing bundles stay valid.
 Result: on `screw` a larger input improves the ranking for both backbones and both image
 sources. On belt crops the false-reject rate stays high at every size; the original images do

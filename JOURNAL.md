@@ -35,6 +35,8 @@ Hand-over log between working sessions. Rules for writing it are in `AGENTS.md`.
 **Findings**
 - `screw`: 384 instead of 224 pixels improves AUROC and the false-positive rate at 95% recall
   for both backbones, on belt crops and on original images. No build is ready for production.
+- With size and threshold chosen on one half of the parts and judged on the other, ResNet-18
+  still rejects 46% of the good screws on belt crops and 15% on the original images.
 - `metal_nut`: no clear effect of the input size. An earlier trial had suggested one; it did
   not hold in complete bundles.
 - Threshold from good parts only (held-out training parts, 1% allowed): works on `metal_nut`,
@@ -48,10 +50,12 @@ Hand-over log between working sessions. Rules for writing it are in `AGENTS.md`.
 - The CI run of the commit that closed M7 (`b366ecd`) failed. A test advanced the clock before
   the worker had taken the part, which a slow runner exposed. The pipeline was right; the
   test now waits for the worker.
+- The run of `0caee63` failed as well: on the runner, the simulated PLC needed about 8 s to
+  start again, longer than the outage test ran. The belt of that test now runs until results
+  are acknowledged again. With a restart delayed by 9 s the old test fails and the new passes.
 
 **Open**
 - A camera model with more pixels per part, then `screw` again.
-- A choice of input size on parts that are not used for the final figures.
 
 ### 2026-12-26 — M4 to M7: edge runtime, PLC, trained detector, container
 
