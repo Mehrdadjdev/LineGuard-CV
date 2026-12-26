@@ -231,3 +231,25 @@ Decision:
 Known before the study: a trial with ResNet-18 on the same images gave no clear difference.
 Limits: noise per pixel stays equal and there is no motion blur, both in favour of the better
 camera.
+Result: the rule is not met. On `screw` 1 of 12 comparisons is clear, on `metal_nut` none, about
+what chance alone gives with 24 uncorrected intervals per part. The reference line keeps 256
+pixels per part. Not covered by the rule and examined only afterwards: with input size and
+threshold chosen on one half, more pixels lower the false-reject rate on `screw` for both
+backbones by 14 to 24 percentage points at a similar recall. That justifies the option, not a
+new default. The statement in the README that the camera comes before a bigger model is withdrawn.
+
+## D-037 — 200 random splits instead of 5
+Date: 2026-12-26 · Milestone: M9 · Replaces: detail of QT-01 and QT-02 (number of splits)
+
+Context: the mean over 5 random halvings of the test set still depended on the draw. For
+`screw`, ResNet-18 with 512 pixels per part, 5 splits gave a false-reject rate of 14.3% and 200
+splits 34.8%. For the original images the README had published 15.2%; 200 splits give 37.2%. The headline table
+for `metal_nut` changes as well: false rejects 18.8% instead of 29.1% for ResNet-18, 6.9% instead
+of 1.8% for WideResNet-50-2.
+Decision: every figure at a deployed threshold is the mean over 200 splits, with the range of
+the middle 80%. The first split still sets the threshold of a bundle.
+Alternatives: more parts would be better, but the dataset has no more.
+Consequences: anomaly evaluations repeated; input size and camera studies computed again from
+their stored scores, the measured times are unchanged. More splits remove the luck of the draw,
+not the uncertainty of a small test set: the exact intervals of the first split stay in the
+reports.

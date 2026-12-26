@@ -21,7 +21,7 @@ building only), ONNX and ONNX Runtime, asyncua, FastAPI, pytest, ruff, mypy, Doc
 
 ## How this plan is organised
 
-- Seven milestones, executed in order, and M8 added afterwards. M1 to M4 form a thin end-to-end slice; M5 to M7
+- Seven milestones, executed in order, and M8 and M9 added afterwards. M1 to M4 form a thin end-to-end slice; M5 to M7
   add integration, the trained detector and packaging.
 - Detailed task files exist for M1. Each later milestone began with a spike against the
   installed library versions, followed by a plan file `mN.md` (decision D-023).
@@ -40,6 +40,7 @@ building only), ONNX and ONNX Runtime, asyncua, FastAPI, pytest, ruff, mypy, Doc
 | M6 | Trained part detector and comparison | 13 U / 5 A | 38 to 42, [m6.md](m6.md) | [DONE] |
 | M7 | Edge container, demo media, README with reports | 7 U / 3 A | 43 to 46, [m7.md](m7.md) | [DONE] |
 | M8 | Second real part and input size (added after the original plan) | 5 U / 2 A | 47 to 50, [m8.md](m8.md) | [DONE] |
+| M9 | Pixels per part (added after the original plan) | 4 U / 2 A | 51 to 54, [m9.md](m9.md) | [DONE] |
 
 ## Task index — M1 (detailed)
 

@@ -6,13 +6,44 @@ Hand-over log between working sessions. Rules for writing it are in `AGENTS.md`.
 
 | Field | Value |
 |---|---|
-| Phase | `v0.1.0` released, all milestones implemented |
-| Active milestone | None (M8 closed) |
+| Phase | `v0.1.0` released; M9 added after it |
+| Active milestone | None (M9 closed) |
 | Next task | None fixed; ideas under "Open" in the latest entries |
 | Working today | Everything listed by `uv run lineguard --help`; `make demo` |
 | Blocking items | None |
 
 ## Log
+
+### 2026-12-26 — M9: pixels per part
+
+**Done**
+- Tasks 51 and 52: camera scale, `configs/line.camera2x.yaml`, `build --config`. A bundle knows its
+  pixels per part and is refused by a line with another camera (D-036).
+- Task 53: `lineguard camera-study` with reports for `screw` and `metal_nut`, live run included.
+- Task 54: 200 random splits instead of 5 in all accuracy reports (D-037).
+- `LICENSE` names the copyright holder in full.
+
+**Findings**
+- The rule set before the study is not met: no clear gain in ranking quality for both backbones.
+  The reference line keeps 256 pixels per part.
+- Examined afterwards: on `screw`, more pixels lower the false-reject rate by 14 to 24 points.
+- **Correction of published figures.** Five splits were too few. The README had claimed 15.2%
+  false rejects for `screw` on original images; it is 37.2%. In the headline table for
+  `metal_nut`, WideResNet-50-2 rejects 6.9% (not 1.8%) and ResNet-18 18.8% (not 29.1%). The tag
+  `v0.1.0` still contains the old figures.
+
+**Verification evidence**
+- At 256 pixels per part the study reproduces all scores of the reports from M8.
+- Default frames: same sha256 as the code of `main` before M9 (`5d8673c792c7b41c`). The value in the
+  M1 entry is older than D-031. Hashes of the three existing bundles unchanged.
+- Anomaly reports: nothing changed but the figures over splits.
+- The input size and camera reports were computed again from the scores and times stored by the
+  studies. The live run on `metal_nut` used 384 pixels, the choice of the first 5 splits; a new
+  run would use 224, which is faster.
+
+**Open**
+- `screw` is still not solved. Next idea: uneven light, glare and motion blur in the simulator, so
+  that the benefit of a better camera can be judged fairly.
 
 ### 2026-12-26 — Release `v0.1.0`
 
