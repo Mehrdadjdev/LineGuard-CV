@@ -11,7 +11,7 @@ import cv2
 import numpy as np
 from numpy.typing import NDArray
 
-from lineguard.anomaly.calibration import recall_target_threshold
+from lineguard.anomaly.calibration import normal_quantile_threshold, recall_target_threshold
 from lineguard.anomaly.coreset import greedy_coreset
 from lineguard.anomaly.extractor import PatchExtractor, create_extractor, extract, pick_device
 from lineguard.anomaly.inline import capture_crops
@@ -32,12 +32,22 @@ logger = logging.getLogger(__name__)
 
 FloatArray = NDArray[np.float32]
 RECALL_TARGET = 0.99
+ALLOWED_FALSE_REJECTS = (0.01, 0.05)
 
 # Roth et al., CVPR 2022, tables S1 and S2, row "PatchCore-10%" (WideResNet-50-2, 224 px).
 PUBLISHED = {
     ("mvtec", "metal_nut"): {"image_auroc": 1.000, "pixel_auroc": 0.984},
     ("mvtec", "screw"): {"image_auroc": 0.970, "pixel_auroc": 0.994},
 }
+GOOD_ONLY_HEADER = (
+    "backbone",
+    "allowed false rejects",
+    "good parts used",
+    "recall",
+    "95% interval",
+    "false-reject rate",
+    "95% interval",
+)
 PUBLISHED_BACKBONE = "wide_resnet50_2"
 PUBLISHED_TOLERANCE = 0.02
 
@@ -171,6 +181,24 @@ def _deployed(
     )
 
 
+def _good_only_metrics(test: _TestSet, scores: FloatArray, normal: FloatArray) -> list[Any]:
+    """Threshold from held-out good training parts, judged on the full test set."""
+    rows = []
+    for allowed in ALLOWED_FALSE_REJECTS:
+        threshold = normal_quantile_threshold(normal, allowed)
+        row: dict[str, Any] = {
+            "allowed_false_reject_rate": allowed,
+            "threshold": threshold,
+            "n_validation": len(normal),
+            **threshold_metrics(test.labels, scores, threshold),
+        }
+        for key, label in (("recall", 1), ("false_reject_rate", 0)):
+            rejected = scores[test.labels == label] >= threshold
+            row[f"{key}_ci95"] = exact_interval(int(rejected.sum()), len(rejected))
+        rows.append(row)
+    return rows
+
+
 class _BackboneRun:
     """All builds of one backbone; features are extracted once and reused."""
 
@@ -193,6 +221,7 @@ def _evaluate_backbone(
     offline: tuple[list[NDArray[np.uint8]], list[NDArray[np.uint8]]],
     inline: tuple[list[NDArray[np.uint8]], list[NDArray[np.uint8]]],
     bank_index: list[int],
+    validation_index: list[int],
     test: _TestSet,
 ) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     run = _BackboneRun(backbone, config, device)
@@ -234,6 +263,8 @@ def _evaluate_backbone(
         },
         "deployed_threshold": _deployed(test, scores, config, config.repeats),
     }
+    normal, _ = run.evaluate(bank, train_features[validation_index])
+    result["good_only_threshold"] = _good_only_metrics(test, scores, normal)
     del train_features, test_features, flat
 
     line_bank = build_bank(run.features(inline[0]), config.main_ratio, config.seed)
@@ -328,6 +359,15 @@ def _render(results: dict[str, Any], source: DataSource) -> str:
             )  # fmt: skip
         points = r["roc_operating_points"]
         roc.append([name, points["fpr_at_99_recall"], points["fpr_at_95_recall"]])
+    good_only = [
+        [
+            *(name, f"{row['allowed_false_reject_rate']:.0%}", row["n_validation"]),
+            *(row["recall"], _interval(row["recall_ci95"])),
+            *(row["false_reject_rate"], _interval(row["false_reject_rate_ci95"])),
+        ]
+        for name, r in results["backbones"].items()
+        for row in r["good_only_threshold"]
+    ]
     any_run = next(iter(results["backbones"].values()))["deployed_threshold"]
     n_cal = any_run["n_calibration_defective"]
     small = (
@@ -385,6 +425,15 @@ exact (Clopper-Pearson) and do not include the uncertainty of the threshold itse
         )
     }
 
+## Threshold without defective parts
+
+Before the first defect has been collected, the threshold can only come from good parts. Here it
+is the lowest one that rejects at most the allowed share of {good_only[0][2]} good training parts
+that are not in the memory bank. No test part is involved, so the full test set judges it
+(deployment build, original images). The rule controls false rejects, not recall.
+
+{markdown_table(GOOD_ONLY_HEADER, good_only)}
+
 ## ROC operating points
 
 ROC operating point, not a deployed threshold: read from the curve of the full test set
@@ -409,7 +458,7 @@ def run_evaluation(config: EvaluationConfig, out_dir: Path) -> Path:
         defect_types=[s.defect_type for s in tests],
         masks=_load_masks([s.mask_path for s in tests], PreprocessSpec()),
     )
-    bank_index, _ = bank_validation_split(len(train), config.seed)
+    bank_index, validation_index = bank_validation_split(len(train), config.seed)
     device = pick_device(config.device)
     logger.info("evaluating %s/%s on %s", source, config.category, device)
 
@@ -421,7 +470,7 @@ def run_evaluation(config: EvaluationConfig, out_dir: Path) -> Path:
     ablation: list[dict[str, Any]] = []
     for backbone in config.backbones:
         backbones[backbone], rows = _evaluate_backbone(
-            backbone, config, device, offline, inline, bank_index, test
+            backbone, config, device, offline, inline, bank_index, validation_index, test
         )
         ablation += rows
     results = {

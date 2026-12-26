@@ -63,6 +63,12 @@ def test_evaluation_writes_a_complete_report(root: Path, tmp_path: Path) -> None
     assert path.name == "anomaly_synthetic_synthetic_disc.json"
     report = json.loads(path.read_text())
     assert report["data_source"] == "synthetic"
+    good_only = report["results"]["backbones"]["resnet18"]["good_only_threshold"]
+    assert [row["allowed_false_reject_rate"] for row in good_only] == [0.01, 0.05]
+    assert good_only[0]["n_validation"] == 1  # 20% of 6 training images
+    assert good_only[0]["threshold"] >= good_only[1]["threshold"]
+    assert all(0 <= row["recall_ci95"][0] <= row["recall"] <= 1 for row in good_only)
+    assert "Threshold without defective parts" in path.with_suffix(".md").read_text()
     results = report["results"]
     assert results["counts"] == {"train_good": 6, "test_good": 4, "test_defective": 8}
     main = results["backbones"]["resnet18"]
