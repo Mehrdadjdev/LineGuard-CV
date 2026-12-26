@@ -5,7 +5,7 @@
 > Hardware: Apple M5, Darwin arm64
 > Versions: python 3.12.13, numpy 2.5.5, opencv-python-headless 5.1.0.95, scipy 1.18.1, torch 2.16.0, timm 1.0.32, onnx 1.24.0, onnxruntime 1.32.0, scikit-learn 1.10.0, asyncua 3.0.1
 
-Synthetic lighting gain and Gaussian blur are applied to belt crops; the bundle
+The simulated camera adds a constant lighting gain or Gaussian blur before its noise; the bundle
 (resnet18, threshold 1.315) stays as shipped. The
 60 good and 51 defective parts were used neither for the
 memory bank nor for the threshold.
@@ -35,24 +35,25 @@ Score divided by the threshold; 1.0 and above is rejected.
 
 | gain | image AUROC | recall | false-reject rate | brightness ratio | sharpness ratio | acceptable |
 |---|---|---|---|---|---|---|
-| 0.500 | 1.000 | 1.000 | 0.000 | 0.500 | 1.040 | yes |
-| 0.600 | 1.000 | 1.000 | 0.000 | 0.600 | 1.023 | yes |
-| 0.700 | 1.000 | 1.000 | 0.000 | 0.700 | 1.013 | yes |
-| 0.800 | 1.000 | 1.000 | 0.000 | 0.800 | 1.010 | yes |
-| 0.900 | 1.000 | 1.000 | 0.000 | 0.900 | 1.005 | yes |
+| 0.500 | 1.000 | 1.000 | 0.000 | 0.500 | 1.212 | yes |
+| 0.600 | 1.000 | 1.000 | 0.000 | 0.600 | 1.115 | yes |
+| 0.700 | 1.000 | 1.000 | 0.000 | 0.700 | 1.076 | yes |
+| 0.800 | 1.000 | 1.000 | 0.000 | 0.800 | 1.027 | yes |
+| 0.900 | 1.000 | 1.000 | 0.000 | 0.900 | 1.014 | yes |
 | 1.000 | 1.000 | 1.000 | 0.000 | 1.000 | 1.000 | yes |
-| 1.100 | 1.000 | 1.000 | 0.000 | 1.100 | 1.001 | yes |
-| 1.200 | 1.000 | 1.000 | 0.000 | 1.200 | 1.000 | yes |
-| 1.300 | 1.000 | 1.000 | 0.050 | 1.300 | 1.000 | yes |
-| 1.500 | 0.977 | 1.000 | 1.000 | 1.468 | 1.041 | no |
+| 1.100 | 1.000 | 1.000 | 0.000 | 1.100 | 0.989 | yes |
+| 1.200 | 1.000 | 1.000 | 0.000 | 1.200 | 0.969 | yes |
+| 1.300 | 0.999 | 1.000 | 0.050 | 1.299 | 0.870 | yes |
+| 1.500 | 0.962 | 1.000 | 1.000 | 1.465 | 0.883 | no |
 
 ## Focus
 
 | blur sigma (px) | image AUROC | recall | false-reject rate | brightness ratio | sharpness ratio | acceptable |
 |---|---|---|---|---|---|---|
 | 0.000 | 1.000 | 1.000 | 0.000 | 1.000 | 1.000 | yes |
-| 0.500 | 1.000 | 1.000 | 0.000 | 0.999 | 0.498 | yes |
-| 0.750 | 1.000 | 1.000 | 0.000 | 0.999 | 0.167 | yes |
-| 1.000 | 1.000 | 1.000 | 0.000 | 0.998 | 0.088 | yes |
-| 1.500 | 1.000 | 1.000 | 1.000 | 0.998 | 0.038 | no |
-| 2.000 | 0.940 | 1.000 | 1.000 | 0.998 | 0.020 | no |
+| 0.500 | 1.000 | 1.000 | 0.000 | 1.001 | 0.959 | yes |
+| 0.750 | 1.000 | 1.000 | 0.000 | 1.003 | 0.852 | yes |
+| 1.000 | 1.000 | 1.000 | 0.000 | 1.005 | 0.701 | yes |
+| 1.250 | 1.000 | 1.000 | 0.067 | 1.006 | 0.565 | no |
+| 1.500 | 1.000 | 1.000 | 1.000 | 1.008 | 0.454 | no |
+| 2.000 | 0.906 | 1.000 | 1.000 | 1.012 | 0.305 | no |

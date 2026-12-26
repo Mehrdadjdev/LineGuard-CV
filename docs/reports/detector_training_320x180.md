@@ -8,23 +8,23 @@
 CenterNet-style network on a ResNet-18 backbone with ImageNet weights, input
 320 x 180, output stride 4. Trained on 1600
 simulated scenes with random belt, lane, lighting, blur, noise and foreign objects;
-200 other scenes for validation. Device: mps, 8
-epochs. The weights of epoch 8 (validation loss 0.184)
-were exported.
+200 scenes with other belts and parts for validation.
+Device: mps, 8 epochs. The weights of epoch 8
+(validation loss 0.193) were exported.
 
 Runs on the same device reproduce the data exactly; the weights can differ slightly,
 because GPU kernels are not bit-exact.
 
-The ONNX graph was compared with PyTorch on 20 other scenes: the heatmaps
-differ by at most 7.2e-07 (limit 1e-03).
+The ONNX graph was compared with PyTorch on 20 scenes: the heatmaps
+differ by at most 8.9e-07 (limit 1e-03).
 
 | epoch | training loss | validation loss |
 |---|---|---|
-| 1 | 5.234 | 0.752 |
-| 2 | 0.520 | 0.608 |
-| 3 | 0.613 | 0.451 |
-| 4 | 0.433 | 0.432 |
-| 5 | 0.364 | 0.356 |
-| 6 | 0.307 | 0.259 |
-| 7 | 0.252 | 0.189 |
-| 8 | 0.201 | 0.184 |
+| 1 | 5.234 | 0.756 |
+| 2 | 0.520 | 0.615 |
+| 3 | 0.613 | 0.468 |
+| 4 | 0.433 | 0.430 |
+| 5 | 0.364 | 0.374 |
+| 6 | 0.307 | 0.282 |
+| 7 | 0.252 | 0.202 |
+| 8 | 0.201 | 0.193 |

@@ -13,21 +13,27 @@
         "events": [
           {
             "level": "CRITICAL",
-            "message": "brightness at 0.90 of commissioning (11.0 s)",
+            "message": "brightness at 0.90 of commissioning (8.6 s)",
             "signal": "brightness",
             "window": 5
           },
           {
-            "level": "CRITICAL",
-            "message": "scores of good parts moved: p 9.7e-04, PSI 0.61",
-            "signal": "score",
+            "level": "WARNING",
+            "message": "brightness leaves its validated range in about 76 parts",
+            "signal": "brightness_parts_to_limit",
             "window": 6
           },
           {
             "level": "WARNING",
-            "message": "brightness leaves its validated range in about 96 parts",
-            "signal": "brightness_parts_to_limit",
-            "window": 6
+            "message": "scores of good parts moved: p 2.6e-06, PSI 1.17",
+            "signal": "score",
+            "window": 8
+          },
+          {
+            "level": "CRITICAL",
+            "message": "scores of good parts moved: p 2.1e-10, PSI 2.31",
+            "signal": "score",
+            "window": 9
           }
         ],
         "scenario": {
@@ -42,156 +48,156 @@
         "windows": [
           {
             "blur": 0.0,
-            "brightness": 1.0,
+            "brightness": 0.9983936395481807,
             "defective": 4,
             "defects_escaped": 0,
             "gain": 1.0,
             "good": 46,
             "good_rejected": 0,
-            "sharpness": 1.0,
+            "sharpness": 0.8982026727893613,
             "window": 0
           },
           {
             "blur": 0.0,
-            "brightness": 0.9962961399434171,
+            "brightness": 0.998681587836583,
             "defective": 4,
             "defects_escaped": 0,
             "gain": 1.0,
             "good": 46,
             "good_rejected": 0,
-            "sharpness": 1.0927179349239304,
+            "sharpness": 1.0005863336284029,
             "window": 1
           },
           {
             "blur": 0.0,
-            "brightness": 0.9981272862106906,
+            "brightness": 1.0035600816449763,
             "defective": 5,
             "defects_escaped": 0,
             "gain": 1.0,
             "good": 45,
             "good_rejected": 0,
-            "sharpness": 1.102110878439339,
+            "sharpness": 0.8975925731168272,
             "window": 2
           },
           {
             "blur": 0.0,
-            "brightness": 0.9796983284582254,
+            "brightness": 0.9849165899866748,
             "defective": 5,
             "defects_escaped": 0,
             "gain": 0.9608,
             "good": 45,
             "good_rejected": 0,
-            "sharpness": 1.1276712336934118,
+            "sharpness": 0.9507908540638013,
             "window": 3
           },
           {
             "blur": 0.0,
-            "brightness": 0.934478464666376,
+            "brightness": 0.9379954776364821,
             "defective": 6,
             "defects_escaped": 0,
             "gain": 0.9208,
             "good": 44,
             "good_rejected": 0,
-            "sharpness": 1.3369545891099488,
+            "sharpness": 1.0757050460924373,
             "window": 4
           },
           {
             "blur": 0.0,
-            "brightness": 0.8983176740661254,
+            "brightness": 0.9024398393429739,
             "defective": 4,
             "defects_escaped": 0,
             "gain": 0.8808,
             "good": 46,
             "good_rejected": 0,
-            "sharpness": 1.2050282724540122,
+            "sharpness": 0.9819084268408593,
             "window": 5
           },
           {
             "blur": 0.0,
-            "brightness": 0.8661590904359087,
+            "brightness": 0.8709423763544041,
             "defective": 4,
             "defects_escaped": 0,
             "gain": 0.8408,
             "good": 46,
             "good_rejected": 0,
-            "sharpness": 1.2160834795509188,
+            "sharpness": 0.931992813291705,
             "window": 6
           },
           {
             "blur": 0.0,
-            "brightness": 0.8176708370168977,
+            "brightness": 0.8196119307710122,
             "defective": 6,
             "defects_escaped": 0,
             "gain": 0.8008,
             "good": 44,
             "good_rejected": 0,
-            "sharpness": 1.031070611489885,
+            "sharpness": 0.9758487955917962,
             "window": 7
           },
           {
             "blur": 0.0,
-            "brightness": 0.7754722345315873,
+            "brightness": 0.7741014533517679,
             "defective": 3,
             "defects_escaped": 0,
             "gain": 0.7608,
             "good": 47,
             "good_rejected": 0,
-            "sharpness": 0.9792849479059896,
+            "sharpness": 0.9489031265556513,
             "window": 8
           },
           {
             "blur": 0.0,
-            "brightness": 0.7412777027727074,
+            "brightness": 0.7450067934900013,
             "defective": 7,
             "defects_escaped": 0,
             "gain": 0.7208,
             "good": 43,
             "good_rejected": 0,
-            "sharpness": 1.1744997812772267,
+            "sharpness": 0.9440886784198134,
             "window": 9
           },
           {
             "blur": 0.0,
-            "brightness": 0.7028346430003171,
+            "brightness": 0.7043187337600451,
             "defective": 4,
             "defects_escaped": 0,
             "gain": 0.6808,
             "good": 46,
             "good_rejected": 0,
-            "sharpness": 1.2128912864329418,
+            "sharpness": 1.1065013395159746,
             "window": 10
           },
           {
             "blur": 0.0,
-            "brightness": 0.6582005385389348,
+            "brightness": 0.6618848703476238,
             "defective": 10,
             "defects_escaped": 0,
             "gain": 0.6408,
             "good": 40,
             "good_rejected": 0,
-            "sharpness": 1.3045429862793991,
+            "sharpness": 1.0672602995855212,
             "window": 11
           },
           {
             "blur": 0.0,
-            "brightness": 0.6237329972508056,
+            "brightness": 0.6249745495396002,
             "defective": 5,
             "defects_escaped": 0,
             "gain": 0.6008,
             "good": 45,
             "good_rejected": 0,
-            "sharpness": 1.2869588569269168,
+            "sharpness": 1.1010684076570985,
             "window": 12
           },
           {
             "blur": 0.0,
-            "brightness": 0.5987901951327597,
+            "brightness": 0.5985730690611704,
             "defective": 3,
             "defects_escaped": 0,
             "gain": 0.6,
             "good": 47,
             "good_rejected": 0,
-            "sharpness": 1.1593994549993807,
+            "sharpness": 0.984213207661988,
             "window": 13
           }
         ]
@@ -200,43 +206,31 @@
         "events": [
           {
             "level": "CRITICAL",
-            "message": "scores of good parts moved: p 4.5e-03, PSI 0.44",
+            "message": "scores of good parts moved: p 4.9e-14, PSI 2.23",
             "signal": "score",
-            "window": 5
-          },
-          {
-            "level": "OK",
-            "message": "scores of good parts moved: p 1.4e-02, PSI 0.49",
-            "signal": "score",
-            "window": 7
-          },
-          {
-            "level": "CRITICAL",
-            "message": "scores of good parts moved: p 2.0e-19, PSI 3.20",
-            "signal": "score",
-            "window": 9
+            "window": 8
           },
           {
             "level": "WARNING",
-            "message": "sharpness leaves its validated range in about 195 parts",
+            "message": "sharpness leaves its validated range in about 31 parts",
             "signal": "sharpness_parts_to_limit",
-            "window": 9
+            "window": 10
           },
           {
             "level": "WARNING",
-            "message": "sharpness at 0.64 of commissioning (3.7 s)",
-            "signal": "sharpness",
-            "window": 11
-          },
-          {
-            "level": "WARNING",
-            "message": "NOK rate 66.0%, limit 22.1%",
+            "message": "NOK rate 88.0%, limit 22.1%",
             "signal": "nok_rate",
             "window": 12
           },
           {
             "level": "CRITICAL",
-            "message": "NOK rate 98.0%, limit 22.1%",
+            "message": "sharpness at 0.49 of commissioning (4.7 s)",
+            "signal": "sharpness",
+            "window": 12
+          },
+          {
+            "level": "CRITICAL",
+            "message": "NOK rate 100.0%, limit 22.1%",
             "signal": "nok_rate",
             "window": 13
           }
@@ -253,187 +247,162 @@
         "windows": [
           {
             "blur": 0.0,
-            "brightness": 1.0,
+            "brightness": 0.9983936395481807,
             "defective": 4,
             "defects_escaped": 0,
             "gain": 1.0,
             "good": 46,
             "good_rejected": 0,
-            "sharpness": 1.0,
+            "sharpness": 0.8982026727893613,
             "window": 0
           },
           {
             "blur": 0.0,
-            "brightness": 0.9962961399434171,
+            "brightness": 0.998681587836583,
             "defective": 4,
             "defects_escaped": 0,
             "gain": 1.0,
             "good": 46,
             "good_rejected": 0,
-            "sharpness": 1.0927179349239304,
+            "sharpness": 1.0005863336284029,
             "window": 1
           },
           {
             "blur": 0.0,
-            "brightness": 0.9981272862106906,
+            "brightness": 1.0035600816449763,
             "defective": 5,
             "defects_escaped": 0,
             "gain": 1.0,
             "good": 45,
             "good_rejected": 0,
-            "sharpness": 1.102110878439339,
+            "sharpness": 0.8975925731168272,
             "window": 2
           },
           {
             "blur": 0.14700000000000002,
-            "brightness": 0.9992281246153801,
+            "brightness": 1.0045118815355298,
             "defective": 5,
             "defects_escaped": 0,
             "gain": 1.0,
             "good": 45,
             "good_rejected": 0,
-            "sharpness": 1.1147113471108825,
+            "sharpness": 0.9475914591946516,
             "window": 3
           },
           {
             "blur": 0.29700000000000004,
-            "brightness": 0.9937997610527325,
+            "brightness": 0.9975265396048205,
             "defective": 6,
             "defects_escaped": 0,
             "gain": 1.0,
             "good": 44,
             "good_rejected": 0,
-            "sharpness": 1.3251867899648044,
+            "sharpness": 1.078527059024478,
             "window": 4
           },
           {
             "blur": 0.44699999999999995,
-            "brightness": 0.9978396369279252,
+            "brightness": 1.0023747408118249,
             "defective": 4,
             "defects_escaped": 0,
             "gain": 1.0,
             "good": 46,
             "good_rejected": 0,
-            "sharpness": 1.169483339775651,
+            "sharpness": 0.9155402849390951,
             "window": 5
           },
           {
             "blur": 0.597,
-            "brightness": 1.0078281954904462,
+            "brightness": 1.0133742878114271,
             "defective": 4,
             "defects_escaped": 0,
             "gain": 1.0,
             "good": 46,
             "good_rejected": 0,
-            "sharpness": 1.0986212994370768,
+            "sharpness": 0.8765733747430587,
             "window": 6
           },
           {
             "blur": 0.747,
-            "brightness": 0.999242075524625,
+            "brightness": 1.0013790216216198,
             "defective": 6,
             "defects_escaped": 0,
             "gain": 1.0,
             "good": 44,
             "good_rejected": 0,
-            "sharpness": 0.9446610966134259,
+            "sharpness": 0.8627255621191127,
             "window": 7
           },
           {
             "blur": 0.897,
-            "brightness": 0.9968753975507607,
+            "brightness": 0.9952285951096634,
             "defective": 3,
             "defects_escaped": 0,
             "gain": 1.0,
             "good": 47,
             "good_rejected": 0,
-            "sharpness": 0.854633925526157,
+            "sharpness": 0.8200189249194232,
             "window": 8
           },
           {
             "blur": 1.047,
-            "brightness": 1.0054721716413138,
+            "brightness": 1.010464165473426,
             "defective": 7,
             "defects_escaped": 0,
             "gain": 1.0,
             "good": 43,
             "good_rejected": 0,
-            "sharpness": 0.8051683916045834,
+            "sharpness": 0.7024668785166867,
             "window": 9
           },
           {
             "blur": 1.197,
-            "brightness": 1.0087094545113757,
+            "brightness": 1.0111051733154781,
             "defective": 4,
             "defects_escaped": 0,
             "gain": 1.0,
             "good": 46,
             "good_rejected": 0,
-            "sharpness": 0.7039233077002969,
+            "sharpness": 0.6604152889547276,
             "window": 10
           },
           {
             "blur": 1.347,
-            "brightness": 1.0030846881534548,
+            "brightness": 1.0086526198846406,
             "defective": 10,
             "defects_escaped": 0,
             "gain": 1.0,
             "good": 40,
-            "good_rejected": 3,
-            "sharpness": 0.6390447818772347,
+            "good_rejected": 8,
+            "sharpness": 0.5660782304456577,
             "window": 11
           },
           {
             "blur": 1.4969999999999999,
-            "brightness": 1.0127370230355854,
+            "brightness": 1.0147383086649082,
             "defective": 5,
             "defects_escaped": 0,
             "gain": 1.0,
             "good": 45,
-            "good_rejected": 28,
-            "sharpness": 0.5419367879770582,
+            "good_rejected": 39,
+            "sharpness": 0.4900005839391553,
             "window": 12
           },
           {
             "blur": 1.5,
-            "brightness": 1.0056267748827965,
+            "brightness": 1.0054672566758587,
             "defective": 3,
             "defects_escaped": 0,
             "gain": 1.0,
             "good": 47,
-            "good_rejected": 46,
-            "sharpness": 0.5036576896144082,
+            "good_rejected": 47,
+            "sharpness": 0.46554688768481123,
             "window": 13
           }
         ]
       },
       {
-        "events": [
-          {
-            "level": "CRITICAL",
-            "message": "scores of good parts moved: p 3.4e-04, PSI 0.83",
-            "signal": "score",
-            "window": 5
-          },
-          {
-            "level": "WARNING",
-            "message": "scores of good parts moved: p 3.2e-03, PSI 0.25",
-            "signal": "score",
-            "window": 7
-          },
-          {
-            "level": "OK",
-            "message": "scores of good parts moved: p 2.7e-01, PSI 0.18",
-            "signal": "score",
-            "window": 9
-          },
-          {
-            "level": "CRITICAL",
-            "message": "scores of good parts moved: p 6.8e-03, PSI 0.39",
-            "signal": "score",
-            "window": 11
-          }
-        ],
+        "events": [],
         "scenario": {
           "blur_end": 0.0,
           "gain_end": 1.0,
@@ -446,156 +415,156 @@
         "windows": [
           {
             "blur": 0.0,
-            "brightness": 1.0,
+            "brightness": 0.9983936395481807,
             "defective": 4,
             "defects_escaped": 0,
             "gain": 1.0,
             "good": 46,
             "good_rejected": 0,
-            "sharpness": 1.0,
+            "sharpness": 0.8982026727893613,
             "window": 0
           },
           {
             "blur": 0.0,
-            "brightness": 0.9962961399434171,
+            "brightness": 0.998681587836583,
             "defective": 4,
             "defects_escaped": 0,
             "gain": 1.0,
             "good": 46,
             "good_rejected": 0,
-            "sharpness": 1.0927179349239304,
+            "sharpness": 1.0005863336284029,
             "window": 1
           },
           {
             "blur": 0.0,
-            "brightness": 0.9981272862106906,
+            "brightness": 1.0035600816449763,
             "defective": 5,
             "defects_escaped": 0,
             "gain": 1.0,
             "good": 45,
             "good_rejected": 0,
-            "sharpness": 1.102110878439339,
+            "sharpness": 0.8975925731168272,
             "window": 2
           },
           {
             "blur": 0.0,
-            "brightness": 0.9992281246153801,
+            "brightness": 1.0045118815355298,
             "defective": 5,
             "defects_escaped": 0,
             "gain": 1.0,
             "good": 45,
             "good_rejected": 0,
-            "sharpness": 1.1147113471108825,
+            "sharpness": 0.9475914591946516,
             "window": 3
           },
           {
             "blur": 0.0,
-            "brightness": 0.9937985114650538,
+            "brightness": 0.9975260908794416,
             "defective": 6,
             "defects_escaped": 0,
             "gain": 1.0,
             "good": 44,
             "good_rejected": 0,
-            "sharpness": 1.324923235566405,
+            "sharpness": 1.078627662039023,
             "window": 4
           },
           {
             "blur": 0.0,
-            "brightness": 0.9975068743878741,
+            "brightness": 1.0020368457504387,
             "defective": 4,
             "defects_escaped": 0,
             "gain": 1.0,
             "good": 46,
             "good_rejected": 0,
-            "sharpness": 1.1908100691336736,
+            "sharpness": 0.9089909592892059,
             "window": 5
           },
           {
             "blur": 0.0,
-            "brightness": 1.0065008626723106,
+            "brightness": 1.0120261227298475,
             "defective": 4,
             "defects_escaped": 0,
             "gain": 1.0,
             "good": 46,
             "good_rejected": 0,
-            "sharpness": 1.1928630714117683,
+            "sharpness": 0.9032891887342981,
             "window": 6
           },
           {
             "blur": 0.0,
-            "brightness": 0.9967508351705051,
+            "brightness": 0.9990151824109595,
             "defective": 6,
             "defects_escaped": 0,
             "gain": 1.0,
             "good": 44,
             "good_rejected": 0,
-            "sharpness": 0.968976949624156,
+            "sharpness": 0.9293667003878519,
             "window": 7
           },
           {
             "blur": 0.0,
-            "brightness": 0.9935526593190813,
+            "brightness": 0.991782993011011,
             "defective": 3,
             "defects_escaped": 0,
             "gain": 1.0,
             "good": 47,
             "good_rejected": 0,
-            "sharpness": 0.9297281314747556,
+            "sharpness": 0.8590291246754046,
             "window": 8
           },
           {
             "blur": 0.0,
-            "brightness": 1.0011519651516148,
+            "brightness": 1.0061062100833384,
             "defective": 7,
             "defects_escaped": 0,
             "gain": 1.0,
             "good": 43,
             "good_rejected": 0,
-            "sharpness": 1.1038161821574588,
+            "sharpness": 0.8838061972474479,
             "window": 9
           },
           {
             "blur": 0.0,
-            "brightness": 1.0033732268912796,
+            "brightness": 1.005502155382623,
             "defective": 4,
             "defects_escaped": 0,
             "gain": 1.0,
             "good": 46,
             "good_rejected": 0,
-            "sharpness": 1.1260768761453128,
+            "sharpness": 1.0205302862230077,
             "window": 10
           },
           {
             "blur": 0.0,
-            "brightness": 0.9965973002418926,
+            "brightness": 1.0022562166732343,
             "defective": 10,
             "defects_escaped": 0,
             "gain": 1.0,
             "good": 40,
             "good_rejected": 0,
-            "sharpness": 1.2135220609611324,
+            "sharpness": 0.9681550277084229,
             "window": 11
           },
           {
             "blur": 0.0,
-            "brightness": 1.0051344977624572,
+            "brightness": 1.007311864835669,
             "defective": 5,
             "defects_escaped": 0,
             "gain": 1.0,
             "good": 45,
             "good_rejected": 0,
-            "sharpness": 1.1447839470200605,
+            "sharpness": 0.9864916104502524,
             "window": 12
           },
           {
             "blur": 0.0,
-            "brightness": 0.9979032208796751,
+            "brightness": 0.9975172206701949,
             "defective": 3,
             "defects_escaped": 0,
             "gain": 1.0,
             "good": 47,
             "good_rejected": 0,
-            "sharpness": 1.015030440238913,
+            "sharpness": 0.851225382298765,
             "window": 13
           }
         ]
@@ -603,9 +572,9 @@
     ],
     "live": {
       "ack_ms": {
-        "p50": 9.8677,
-        "p95": 16.0528,
-        "p99": 17.6524
+        "p50": 9.9319,
+        "p95": 15.6909,
+        "p99": 16.3949
       },
       "audit": {
         "errors": 0,
@@ -621,51 +590,51 @@
       "latency_ms": {
         "crop": {
           "n": 120,
-          "p50": 0.5695,
-          "p95": 0.9238,
-          "p99": 1.2742
+          "p50": 0.782,
+          "p95": 1.0879,
+          "p99": 1.1968
         },
         "detect": {
           "n": 3628,
-          "p50": 1.9199,
-          "p95": 4.0724,
-          "p99": 4.5638
+          "p50": 2.5678,
+          "p95": 4.7522,
+          "p99": 5.059
         },
         "extract": {
           "n": 120,
-          "p50": 9.8887,
-          "p95": 19.0897,
-          "p99": 23.6589
+          "p50": 16.4271,
+          "p95": 17.8392,
+          "p99": 18.5601
         },
         "frame_loop": {
           "n": 3628,
-          "p50": 2.1576,
-          "p95": 4.4203,
-          "p99": 4.9813
+          "p50": 2.9057,
+          "p95": 5.2861,
+          "p99": 5.8911
         },
         "publish": {
           "n": 120,
-          "p50": 0.0345,
-          "p95": 0.0844,
-          "p99": 0.4559
+          "p50": 0.0339,
+          "p95": 0.1565,
+          "p99": 0.6531
         },
         "score": {
           "n": 120,
-          "p50": 11.942,
-          "p95": 15.7105,
-          "p99": 17.2955
+          "p50": 12.7977,
+          "p95": 16.8485,
+          "p99": 18.7656
         },
         "track": {
           "n": 3628,
-          "p50": 0.2144,
-          "p95": 0.3483,
-          "p99": 0.408
+          "p50": 0.3044,
+          "p95": 0.4622,
+          "p99": 0.5252
         },
         "trigger_to_publish": {
           "n": 120,
-          "p50": 33.2957,
-          "p95": 45.7893,
-          "p99": 46.5397
+          "p50": 41.3601,
+          "p95": 45.8206,
+          "p99": 48.4828
         }
       },
       "link": {
@@ -676,6 +645,11 @@
         "late_results": 0,
         "no_result_rejects": 0,
         "unmatched_results": 0
+      },
+      "trigger_to_ack_ms": {
+        "p50": 52.2479,
+        "p95": 60.0144,
+        "p99": 61.7017
       },
       "uninspected": 0
     }

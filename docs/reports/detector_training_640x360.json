@@ -1,0 +1,99 @@
+{
+  "command": "lineguard detector-train --out artifacts/detector_640x360 --scenes 1600 --epochs 8 --input 640x360 --seed 0",
+  "data_source": "synthetic",
+  "hardware": {
+    "cpu": "Apple M5",
+    "machine": "arm64",
+    "system": "Darwin"
+  },
+  "results": {
+    "command": "lineguard detector-train --out artifacts/detector_640x360 --scenes 1600 --epochs 8 --input 640x360 --seed 0",
+    "config": {
+      "batch_size": 16,
+      "device": "mps",
+      "epochs": 8,
+      "height": 360,
+      "learning_rate": 0.0005,
+      "out": "artifacts/detector_640x360",
+      "pretrained": true,
+      "seed": 0,
+      "train_scenes": 1600,
+      "validation_scenes": 200,
+      "width": 640,
+      "workers": 4
+    },
+    "export_check": {
+      "frames": 20,
+      "heatmap_max_difference": 1.519918441772461e-06
+    },
+    "history": [
+      {
+        "epoch": 1,
+        "train": 8.123604209423066,
+        "validation": 2.541311559677124
+      },
+      {
+        "epoch": 2,
+        "train": 1.25332906126976,
+        "validation": 0.9698277711868286
+      },
+      {
+        "epoch": 3,
+        "train": 1.0005396217107774,
+        "validation": 0.9283493995666504
+      },
+      {
+        "epoch": 4,
+        "train": 0.9707227802276611,
+        "validation": 0.566849308013916
+      },
+      {
+        "epoch": 5,
+        "train": 0.6988410520553588,
+        "validation": 0.7450827980041503
+      },
+      {
+        "epoch": 6,
+        "train": 0.6200983446836471,
+        "validation": 0.6808795261383057
+      },
+      {
+        "epoch": 7,
+        "train": 0.45244277238845826,
+        "validation": 0.37615765690803526
+      },
+      {
+        "epoch": 8,
+        "train": 0.3997550076246262,
+        "validation": 0.3558229899406433
+      }
+    ],
+    "model_sha256": "1ddcad157437c3fb587481f4059a12fffd1ee418f21e53616175807bd0daecc9",
+    "versions": {
+      "asyncua": "3.0.1",
+      "numpy": "2.5.5",
+      "onnx": "1.24.0",
+      "onnxruntime": "1.32.0",
+      "opencv-python-headless": "5.1.0.95",
+      "python": "3.12.13",
+      "scikit-learn": "1.10.0",
+      "scipy": "1.18.1",
+      "timm": "1.0.32",
+      "torch": "2.16.0"
+    }
+  },
+  "seed": 0,
+  "title": "Training of the carrier detector, input 640 x 360",
+  "versions": {
+    "asyncua": "3.0.1",
+    "numpy": "2.5.5",
+    "onnx": "1.24.0",
+    "onnxruntime": "1.32.0",
+    "opencv-python-headless": "5.1.0.95",
+    "python": "3.12.13",
+    "scikit-learn": "1.10.0",
+    "scipy": "1.18.1",
+    "timm": "1.0.32",
+    "torch": "2.16.0"
+  }
+}

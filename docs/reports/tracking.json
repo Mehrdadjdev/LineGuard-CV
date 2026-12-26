@@ -1,5 +1,5 @@
 {
-  "command": "lineguard track-eval --parts 200 --seed 0 --out docs/reports",
+  "command": "lineguard track-eval --parts 200 --seed 1 --out docs/reports",
   "data_source": "synthetic",
   "hardware": {
     "cpu": "Apple M5",
@@ -9,24 +9,24 @@
   "results": {
     "latency_ms": {
       "detect": {
-        "p50": 1.436,
-        "p95": 2.3251,
-        "p99": 2.4608
+        "p50": 0.8138,
+        "p95": 0.8734,
+        "p99": 0.8921
       },
       "frame_loop": {
-        "p50": 1.5694,
-        "p95": 2.5212,
-        "p99": 2.6966
+        "p50": 0.8759,
+        "p95": 0.9528,
+        "p99": 1.1542
       },
       "track": {
-        "p50": 0.117,
-        "p95": 0.1899,
-        "p99": 0.229
+        "p50": 0.0614,
+        "p95": 0.0782,
+        "p99": 0.0821
       }
     },
     "scenarios": [
       {
-        "angle_error_max_deg": 0.2779125983279582,
+        "angle_error_max_deg": 0.20446353635041636,
         "identity_switches": 0,
         "lost_tracks": 0,
         "matched_gt_ids": [
@@ -234,8 +234,8 @@
         "n_frames": 6034,
         "n_parts": 200,
         "name": "nominal",
-        "quad_iou_median": 0.997301815771894,
-        "quad_iou_min": 0.992272728261473,
+        "quad_iou_median": 0.9972321375548776,
+        "quad_iou_min": 0.9922282743823435,
         "triggered_ids": [
           0,
           1,
@@ -440,7 +440,7 @@
         ]
       },
       {
-        "angle_error_max_deg": 0.2503372533288595,
+        "angle_error_max_deg": 0.27502229106888376,
         "identity_switches": 0,
         "lost_tracks": 0,
         "matched_gt_ids": [
@@ -648,8 +648,8 @@
         "n_frames": 6034,
         "n_parts": 200,
         "name": "full_drift",
-        "quad_iou_median": 0.9828653461708652,
-        "quad_iou_min": 0.973974999378507,
+        "quad_iou_median": 0.9818009270790106,
+        "quad_iou_min": 0.9736800730696812,
         "triggered_ids": [
           0,
           1,
@@ -854,7 +854,7 @@
         ]
       },
       {
-        "angle_error_max_deg": 0.22356413696140054,
+        "angle_error_max_deg": 0.15625719202784438,
         "identity_switches": 0,
         "lost_tracks": 0,
         "matched_gt_ids": [
@@ -1062,8 +1062,8 @@
         "n_frames": 6034,
         "n_parts": 200,
         "name": "max_jitter",
-        "quad_iou_median": 0.9972729084828971,
-        "quad_iou_min": 0.9921558798853614,
+        "quad_iou_median": 0.9971923080233538,
+        "quad_iou_min": 0.9922729835795884,
         "triggered_ids": [
           0,
           1,
@@ -1269,7 +1269,7 @@
       }
     ]
   },
-  "seed": 0,
+  "seed": 1,
   "title": "Detection and tracking against simulator ground truth",
   "versions": {
     "asyncua": "3.0.1",

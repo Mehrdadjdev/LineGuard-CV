@@ -8,7 +8,7 @@
   },
   "results": {
     "backbone": "wide_resnet50_2",
-    "bundle_hash": "18249c28ff21",
+    "bundle_hash": "28980a7dc837",
     "by_type": [
       {
         "highest": 1.0677359788534941,
@@ -67,94 +67,103 @@
         {
           "acceptable": true,
           "blur": 0.5,
-          "brightness": 0.9976608790757241,
-          "false_reject_rate": 0.03636363636363636,
-          "image_auroc": 0.996969696969697,
+          "brightness": 1.0042490764098841,
+          "false_reject_rate": 0.05454545454545454,
+          "image_auroc": 0.9977272727272727,
           "recall": 1.0,
-          "sharpness": 0.47633668565661524
+          "sharpness": 0.892291023218717
         },
         {
-          "acceptable": false,
+          "acceptable": true,
           "blur": 0.75,
-          "brightness": 0.9947788311947189,
-          "false_reject_rate": 0.14545454545454545,
-          "image_auroc": 0.9973484848484848,
+          "brightness": 1.010842358460134,
+          "false_reject_rate": 0.07272727272727272,
+          "image_auroc": 0.9977272727272727,
           "recall": 1.0,
-          "sharpness": 0.13097029661398332
+          "sharpness": 0.6830192617622562
         },
         {
           "acceptable": false,
           "blur": 1.0,
-          "brightness": 0.993339642918696,
-          "false_reject_rate": 0.41818181818181815,
-          "image_auroc": 0.9973484848484848,
+          "brightness": 1.0179902123860325,
+          "false_reject_rate": 0.23636363636363636,
+          "image_auroc": 0.9977272727272727,
           "recall": 1.0,
-          "sharpness": 0.05532088766938975
+          "sharpness": 0.5027645983377824
+        },
+        {
+          "acceptable": false,
+          "blur": 1.25,
+          "brightness": 1.0265457079859324,
+          "false_reject_rate": 0.5454545454545454,
+          "image_auroc": 0.996969696969697,
+          "recall": 1.0,
+          "sharpness": 0.3621972899014316
         },
         {
           "acceptable": false,
           "blur": 1.5,
-          "brightness": 0.9920065158090604,
-          "false_reject_rate": 1.0,
-          "image_auroc": 0.9958333333333333,
+          "brightness": 1.0371346702283162,
+          "false_reject_rate": 0.8363636363636363,
+          "image_auroc": 0.9943181818181818,
           "recall": 1.0,
-          "sharpness": 0.01848227386531839
+          "sharpness": 0.2626496611907372
         },
         {
           "acceptable": false,
           "blur": 2.0,
-          "brightness": 0.9914658616980673,
+          "brightness": 1.064947808904178,
           "false_reject_rate": 1.0,
-          "image_auroc": 0.9905303030303031,
+          "image_auroc": 0.9912878787878787,
           "recall": 1.0,
-          "sharpness": 0.00930254183547257
+          "sharpness": 0.13557280957582538
         }
       ],
       "gain": [
         {
           "acceptable": false,
-          "brightness": 0.4996729983561786,
-          "false_reject_rate": 0.34545454545454546,
+          "brightness": 0.5006623445072954,
+          "false_reject_rate": 0.36363636363636365,
           "gain": 0.5,
-          "image_auroc": 0.996969696969697,
+          "image_auroc": 0.9984848484848485,
           "recall": 1.0,
-          "sharpness": 1.0173829768695437
+          "sharpness": 1.0788483418054886
         },
         {
           "acceptable": true,
-          "brightness": 0.5999675005415583,
+          "brightness": 0.5999938556161606,
           "false_reject_rate": 0.12727272727272726,
           "gain": 0.6,
-          "image_auroc": 0.996969696969697,
+          "image_auroc": 0.9977272727272727,
           "recall": 1.0,
-          "sharpness": 1.0080246742702197
+          "sharpness": 1.0521597285767192
         },
         {
           "acceptable": true,
-          "brightness": 0.7003299794443335,
+          "brightness": 0.6999989413258441,
           "false_reject_rate": 0.07272727272727272,
           "gain": 0.7,
-          "image_auroc": 0.9981060606060606,
+          "image_auroc": 0.9988636363636364,
           "recall": 1.0,
-          "sharpness": 1.0035113595786376
+          "sharpness": 1.0251654226854479
         },
         {
           "acceptable": true,
-          "brightness": 0.7999801733332271,
+          "brightness": 0.7999143601662536,
           "false_reject_rate": 0.05454545454545454,
           "gain": 0.8,
           "image_auroc": 0.9992424242424243,
           "recall": 1.0,
-          "sharpness": 1.002634084078423
+          "sharpness": 1.015981686057723
         },
         {
           "acceptable": true,
-          "brightness": 0.9006002488713918,
+          "brightness": 0.9010160455059586,
           "false_reject_rate": 0.03636363636363636,
           "gain": 0.9,
-          "image_auroc": 0.9988636363636364,
+          "image_auroc": 0.9992424242424243,
           "recall": 1.0,
-          "sharpness": 0.9991368479805537
+          "sharpness": 0.9976565925147772
         },
         {
           "acceptable": true,
@@ -167,46 +176,46 @@
         },
         {
           "acceptable": true,
-          "brightness": 1.0994419167639875,
+          "brightness": 1.0989431774059482,
           "false_reject_rate": 0.09090909090909091,
           "gain": 1.1,
-          "image_auroc": 0.9996212121212121,
+          "image_auroc": 0.9992424242424243,
           "recall": 1.0,
-          "sharpness": 1.0021024499311735
+          "sharpness": 1.0042699868401626
         },
         {
           "acceptable": true,
-          "brightness": 1.1998351498777573,
+          "brightness": 1.200221300158377,
           "false_reject_rate": 0.09090909090909091,
           "gain": 1.2,
-          "image_auroc": 0.9984848484848485,
+          "image_auroc": 0.9996212121212121,
           "recall": 1.0,
-          "sharpness": 0.9990907766009434
+          "sharpness": 1.0129040661304616
         },
         {
           "acceptable": false,
-          "brightness": 1.299026549361927,
-          "false_reject_rate": 0.16363636363636364,
+          "brightness": 1.306417366771049,
+          "false_reject_rate": 0.18181818181818182,
           "gain": 1.3,
-          "image_auroc": 0.9981060606060606,
+          "image_auroc": 0.9977272727272727,
           "recall": 1.0,
-          "sharpness": 0.9970008486528168
+          "sharpness": 1.215250241802093
         },
         {
           "acceptable": false,
-          "brightness": 1.4969712678715474,
+          "brightness": 1.5145702129690735,
           "false_reject_rate": 0.4909090909090909,
           "gain": 1.5,
-          "image_auroc": 0.9931818181818182,
+          "image_auroc": 0.9950757575757576,
           "recall": 1.0,
-          "sharpness": 0.9905002003147653
+          "sharpness": 1.3529533316216031
         }
       ]
     },
     "threshold": 2.103030204772949,
     "usable_blur": [
       0.0,
-      0.5
+      0.75
     ],
     "usable_gain": [
       0.6,

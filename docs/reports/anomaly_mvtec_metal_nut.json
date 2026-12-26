@@ -115,15 +115,15 @@
           ],
           "false_reject_rate": 0.2909090909090909,
           "false_reject_rate_ci95_rep0": [
-            0.0,
-            0.45454545454545453
+            0.02283119829995967,
+            0.5177558523601726
           ],
           "n_calibration_defective": 45,
           "n_evaluation_defective": 48,
           "n_evaluation_good": 11,
           "recall": 0.9916666666666668,
           "recall_ci95_rep0": [
-            1.0,
+            0.9260272146527198,
             1.0
           ],
           "repetitions": [
@@ -177,8 +177,8 @@
           ],
           "false_reject_rate": 0.18181818181818182,
           "false_reject_rate_ci95_rep0": [
-            0.0,
-            0.45454545454545453
+            0.02283119829995967,
+            0.5177558523601726
           ],
           "image_auroc": 0.9960899315738025,
           "image_auroc_ci95": [
@@ -192,7 +192,7 @@
           "pixel_auroc": 0.9746190860898666,
           "recall": 1.0,
           "recall_ci95_rep0": [
-            1.0,
+            0.9260272146527198,
             1.0
           ],
           "repetitions": [
@@ -228,16 +228,16 @@
           ],
           "false_reject_rate": 0.01818181818181818,
           "false_reject_rate_ci95_rep0": [
-            0.0,
-            0.2727272727272727
+            0.002298972213814269,
+            0.4127799169883827
           ],
           "n_calibration_defective": 45,
           "n_evaluation_defective": 48,
           "n_evaluation_good": 11,
           "recall": 0.9708333333333332,
           "recall_ci95_rep0": [
-            0.9375,
-            1.0
+            0.8893038394068478,
+            0.9994726847465769
           ],
           "repetitions": [
             {
@@ -290,8 +290,8 @@
           ],
           "false_reject_rate": 0.09090909090909091,
           "false_reject_rate_ci95_rep0": [
-            0.0,
-            0.2727272727272727
+            0.002298972213814269,
+            0.4127799169883827
           ],
           "image_auroc": 0.9970674486803519,
           "image_auroc_ci95": [
@@ -305,7 +305,7 @@
           "pixel_auroc": 0.9827366456190552,
           "recall": 1.0,
           "recall_ci95_rep0": [
-            1.0,
+            0.9260272146527198,
             1.0
           ],
           "repetitions": [
@@ -357,6 +357,7 @@
   "seed": 0,
   "title": "Anomaly detection: mvtec / metal_nut",
   "versions": {
+    "asyncua": "3.0.1",
     "numpy": "2.5.5",
     "onnx": "1.24.0",
     "onnxruntime": "1.32.0",

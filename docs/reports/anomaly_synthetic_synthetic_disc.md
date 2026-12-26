@@ -3,7 +3,7 @@
 > Generated file, do not edit. Data source: **synthetic**.
 > Command: `lineguard evaluate --data data/synthetic --category synthetic_disc --backbones resnet18 wide_resnet50_2 --seed 0` · seed 0
 > Hardware: Apple M5, Darwin arm64
-> Versions: python 3.12.13, numpy 2.5.5, opencv-python-headless 5.1.0.95, scipy 1.18.1, torch 2.16.0, timm 1.0.32, onnx 1.24.0, onnxruntime 1.32.0, scikit-learn 1.10.0
+> Versions: python 3.12.13, numpy 2.5.5, opencv-python-headless 5.1.0.95, scipy 1.18.1, torch 2.16.0, timm 1.0.32, onnx 1.24.0, onnxruntime 1.32.0, scikit-learn 1.10.0, asyncua 3.0.1
 
 These results come from generated parts with high-contrast defects. They show that the system works end to end; they are not accuracy claims.
 
@@ -27,12 +27,16 @@ other half (20 good, 51 defective).
 Offline values are the mean of 5 random splits. The in-line track uses
 the first split only, so compare it with the "first split" columns. The calibration half holds 49 defective parts, fewer than 100, so a 99% recall target means zero misses and one part fixes the threshold.
 
+Recall target of 99% (QT-01) on unseen parts: resnet18: reached, 1.000 on average, 1.000 to 1.000; wide_resnet50_2: reached, 1.000 on average, 1.000 to 1.000. A lower threshold trades false rejects for recall, so
+false-reject rates are only comparable between rows with a similar recall. The intervals are
+exact (Clopper-Pearson) and do not include the uncertainty of the threshold itself.
+
 | backbone | track | recall | first split, 95% interval | false-reject rate | first split, 95% interval | F1 |
 |---|---|---|---|---|---|---|
-| resnet18 | offline | 1.000 | 1.000 [1.000, 1.000] | 0.000 | 0.000 [0.000, 0.000] | 1.000 |
-| resnet18 | in-line | 1.000 | 1.000 [1.000, 1.000] | 0.000 | 0.000 [0.000, 0.000] | 1.000 |
-| wide_resnet50_2 | offline | 1.000 | 1.000 [1.000, 1.000] | 0.000 | 0.000 [0.000, 0.000] | 1.000 |
-| wide_resnet50_2 | in-line | 1.000 | 1.000 [1.000, 1.000] | 0.000 | 0.000 [0.000, 0.000] | 1.000 |
+| resnet18 | offline | 1.000 | 1.000 [0.930, 1.000] | 0.000 | 0.000 [0.000, 0.168] | 1.000 |
+| resnet18 | in-line | 1.000 | 1.000 [0.930, 1.000] | 0.000 | 0.000 [0.000, 0.168] | 1.000 |
+| wide_resnet50_2 | offline | 1.000 | 1.000 [0.930, 1.000] | 0.000 | 0.000 [0.000, 0.168] | 1.000 |
+| wide_resnet50_2 | in-line | 1.000 | 1.000 [0.930, 1.000] | 0.000 | 0.000 [0.000, 0.168] | 1.000 |
 
 ## ROC operating points
 

@@ -24,48 +24,48 @@
     },
     "export_check": {
       "frames": 20,
-      "heatmap_max_difference": 7.152557373046875e-07
+      "heatmap_max_difference": 8.940696716308594e-07
     },
     "history": [
       {
         "epoch": 1,
         "train": 5.234302664995194,
-        "validation": 0.7515743207931519
+        "validation": 0.7555615234375
       },
       {
         "epoch": 2,
         "train": 0.5201620972156524,
-        "validation": 0.6075043749809265
+        "validation": 0.6154997181892395
       },
       {
         "epoch": 3,
         "train": 0.6132628580927849,
-        "validation": 0.4506678032875061
+        "validation": 0.4683705103397369
       },
       {
         "epoch": 4,
         "train": 0.4326067587733269,
-        "validation": 0.4320933175086975
+        "validation": 0.43022417545318603
       },
       {
         "epoch": 5,
         "train": 0.36411286786198616,
-        "validation": 0.356203795671463
+        "validation": 0.37368379592895506
       },
       {
         "epoch": 6,
         "train": 0.30689628154039383,
-        "validation": 0.2587280094623566
+        "validation": 0.2822199356555939
       },
       {
         "epoch": 7,
         "train": 0.25230671688914297,
-        "validation": 0.18884170711040496
+        "validation": 0.20166213929653168
       },
       {
         "epoch": 8,
         "train": 0.2008231408894062,
-        "validation": 0.18401083648204802
+        "validation": 0.1931276524066925
       }
     ],
     "model_sha256": "da01ae7e013b248a0266244c53613b5ee503872a88d4ee11f911077f1a53cbc0",

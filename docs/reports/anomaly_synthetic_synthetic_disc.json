@@ -116,14 +116,14 @@
           "false_reject_rate": 0.0,
           "false_reject_rate_ci95_rep0": [
             0.0,
-            0.0
+            0.16843347098308528
           ],
           "n_calibration_defective": 49,
           "n_evaluation_defective": 51,
           "n_evaluation_good": 20,
           "recall": 1.0,
           "recall_ci95_rep0": [
-            1.0,
+            0.9302229692504613,
             1.0
           ],
           "repetitions": [
@@ -178,7 +178,7 @@
           "false_reject_rate": 0.0,
           "false_reject_rate_ci95_rep0": [
             0.0,
-            0.0
+            0.16843347098308528
           ],
           "image_auroc": 1.0,
           "image_auroc_ci95": [
@@ -192,7 +192,7 @@
           "pixel_auroc": 0.9955187084238223,
           "recall": 1.0,
           "recall_ci95_rep0": [
-            1.0,
+            0.9302229692504613,
             1.0
           ],
           "repetitions": [
@@ -229,14 +229,14 @@
           "false_reject_rate": 0.0,
           "false_reject_rate_ci95_rep0": [
             0.0,
-            0.0
+            0.16843347098308528
           ],
           "n_calibration_defective": 49,
           "n_evaluation_defective": 51,
           "n_evaluation_good": 20,
           "recall": 1.0,
           "recall_ci95_rep0": [
-            1.0,
+            0.9302229692504613,
             1.0
           ],
           "repetitions": [
@@ -291,7 +291,7 @@
           "false_reject_rate": 0.0,
           "false_reject_rate_ci95_rep0": [
             0.0,
-            0.0
+            0.16843347098308528
           ],
           "image_auroc": 1.0,
           "image_auroc_ci95": [
@@ -305,7 +305,7 @@
           "pixel_auroc": 0.9953874017401158,
           "recall": 1.0,
           "recall_ci95_rep0": [
-            1.0,
+            0.9302229692504613,
             1.0
           ],
           "repetitions": [
@@ -346,6 +346,7 @@
   "seed": 0,
   "title": "Anomaly detection: synthetic / synthetic_disc",
   "versions": {
+    "asyncua": "3.0.1",
     "numpy": "2.5.5",
     "onnx": "1.24.0",
     "onnxruntime": "1.32.0",
