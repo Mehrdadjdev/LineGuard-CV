@@ -1,0 +1,371 @@
+{
+  "command": "lineguard evaluate --data data/mvtec --category screw --backbones resnet18 wide_resnet50_2 --seed 0",
+  "data_source": "mvtec",
+  "hardware": {
+    "cpu": "Apple M5",
+    "machine": "arm64",
+    "system": "Darwin"
+  },
+  "results": {
+    "ablation": [
+      {
+        "backbone": "resnet18",
+        "bank": 2508,
+        "image_auroc": 0.9485550317688052,
+        "image_auroc_ci95": [
+          0.912886862061898,
+          0.9774543963927034
+        ],
+        "pixel_auroc": 0.9837296473346782,
+        "ratio": 0.01,
+        "selection": "greedy"
+      },
+      {
+        "backbone": "resnet18",
+        "bank": 25088,
+        "image_auroc": 0.9641319942611191,
+        "image_auroc_ci95": [
+          0.9358423857347816,
+          0.9881123180979708
+        ],
+        "pixel_auroc": 0.9915433241402622,
+        "ratio": 0.1,
+        "selection": "greedy"
+      },
+      {
+        "backbone": "resnet18",
+        "bank": 62720,
+        "image_auroc": 0.9631071940971511,
+        "image_auroc_ci95": [
+          0.9335827013732323,
+          0.9872976019676163
+        ],
+        "pixel_auroc": 0.9914801685613007,
+        "ratio": 0.25,
+        "selection": "greedy"
+      },
+      {
+        "backbone": "resnet18",
+        "bank": 2508,
+        "image_auroc": 0.537405205984833,
+        "image_auroc_ci95": [
+          0.4305492928878869,
+          0.6452295552367289
+        ],
+        "pixel_auroc": 0.9617394937214787,
+        "ratio": 0.01,
+        "selection": "random"
+      },
+      {
+        "backbone": "wide_resnet50_2",
+        "bank": 2508,
+        "image_auroc": 0.9227300676368108,
+        "image_auroc_ci95": [
+          0.8815228530436564,
+          0.9612779258044681
+        ],
+        "pixel_auroc": 0.9837770647274104,
+        "ratio": 0.01,
+        "selection": "greedy"
+      },
+      {
+        "backbone": "wide_resnet50_2",
+        "bank": 25088,
+        "image_auroc": 0.9747899159663866,
+        "image_auroc_ci95": [
+          0.951414224226276,
+          0.9907819225251077
+        ],
+        "pixel_auroc": 0.9898583232125084,
+        "ratio": 0.1,
+        "selection": "greedy"
+      },
+      {
+        "backbone": "wide_resnet50_2",
+        "bank": 62720,
+        "image_auroc": 0.9686411149825784,
+        "image_auroc_ci95": [
+          0.9422012707522034,
+          0.9881123180979708
+        ],
+        "pixel_auroc": 0.989511213237272,
+        "ratio": 0.25,
+        "selection": "greedy"
+      },
+      {
+        "backbone": "wide_resnet50_2",
+        "bank": 2508,
+        "image_auroc": 0.5658946505431441,
+        "image_auroc_ci95": [
+          0.4662482065997131,
+          0.6720741955318713
+        ],
+        "pixel_auroc": 0.9635162446098876,
+        "ratio": 0.01,
+        "selection": "random"
+      }
+    ],
+    "backbones": {
+      "resnet18": {
+        "deployed_threshold": {
+          "f1": 0.8943783456126718,
+          "f1_ci95_rep0": [
+            0.8740740740740741,
+            0.9365079365079365
+          ],
+          "false_reject_rate": 0.6285714285714286,
+          "false_reject_rate_ci95_rep0": [
+            0.38435439037864594,
+            0.8189283744598268
+          ],
+          "n_calibration_defective": 60,
+          "n_evaluation_defective": 59,
+          "n_evaluation_good": 21,
+          "recall": 0.9898305084745763,
+          "recall_ci95_rep0": [
+            0.9393910990496601,
+            1.0
+          ],
+          "repetitions": [
+            {
+              "f1": 0.9007633587786259,
+              "false_reject_rate": 0.6190476190476191,
+              "recall": 1.0,
+              "threshold": 1.4500451683998108
+            },
+            {
+              "f1": 0.90625,
+              "false_reject_rate": 0.5238095238095238,
+              "recall": 0.9830508474576272,
+              "threshold": 1.4559183716773987
+            },
+            {
+              "f1": 0.8837209302325582,
+              "false_reject_rate": 0.6190476190476191,
+              "recall": 0.9661016949152542,
+              "threshold": 1.4663438200950623
+            },
+            {
+              "f1": 0.8872180451127819,
+              "false_reject_rate": 0.7142857142857143,
+              "recall": 1.0,
+              "threshold": 1.4500451683998108
+            },
+            {
+              "f1": 0.8939393939393939,
+              "false_reject_rate": 0.6666666666666666,
+              "recall": 1.0,
+              "threshold": 1.4500451683998108
+            }
+          ],
+          "threshold": 1.4500451683998108
+        },
+        "deployment": {
+          "bank": 20070,
+          "image_auroc": 0.9311334289813487,
+          "image_auroc_ci95": [
+            0.889516294322607,
+            0.9686616109858577
+          ],
+          "pixel_auroc": 0.9903263658600315
+        },
+        "inline": {
+          "f1": 0.90625,
+          "f1_ci95_rep0": [
+            0.8702290076335878,
+            0.943089430894309
+          ],
+          "false_reject_rate": 0.5238095238095238,
+          "false_reject_rate_ci95_rep0": [
+            0.29780683878364417,
+            0.7428693735935925
+          ],
+          "image_auroc": 0.926214388194302,
+          "image_auroc_ci95": [
+            0.8802982168477147,
+            0.9645470383275262
+          ],
+          "image_auroc_gap": -0.004919040787046636,
+          "n_calibration_defective": 60,
+          "n_evaluation_defective": 59,
+          "n_evaluation_good": 21,
+          "pixel_auroc": 0.991291639424603,
+          "recall": 0.9830508474576272,
+          "recall_ci95_rep0": [
+            0.9091440671133507,
+            0.9995709766672765
+          ],
+          "repetitions": [
+            {
+              "f1": 0.90625,
+              "false_reject_rate": 0.5238095238095238,
+              "recall": 0.9830508474576272,
+              "threshold": 1.366598904132843
+            }
+          ],
+          "threshold": 1.366598904132843
+        },
+        "protocol": {
+          "bank": 25088,
+          "image_auroc": 0.9641319942611191,
+          "image_auroc_ci95": [
+            0.9358423857347816,
+            0.9881123180979708
+          ],
+          "pixel_auroc": 0.9915433241402622
+        },
+        "roc_operating_points": {
+          "fpr_at_95_recall": 0.34146341463414637,
+          "fpr_at_99_recall": 0.5609756097560976
+        }
+      },
+      "wide_resnet50_2": {
+        "deployed_threshold": {
+          "f1": 0.9198870684356143,
+          "f1_ci95_rep0": [
+            0.8976377952755905,
+            0.9674025347844054
+          ],
+          "false_reject_rate": 0.45714285714285713,
+          "false_reject_rate_ci95_rep0": [
+            0.14587694234309675,
+            0.5696754829041242
+          ],
+          "n_calibration_defective": 60,
+          "n_evaluation_defective": 59,
+          "n_evaluation_good": 21,
+          "recall": 0.9898305084745763,
+          "recall_ci95_rep0": [
+            0.9091440671133507,
+            0.9995709766672765
+          ],
+          "repetitions": [
+            {
+              "f1": 0.9354838709677419,
+              "false_reject_rate": 0.3333333333333333,
+              "recall": 0.9830508474576272,
+              "threshold": 1.5114715695381165
+            },
+            {
+              "f1": 0.9291338582677166,
+              "false_reject_rate": 0.42857142857142855,
+              "recall": 1.0,
+              "threshold": 1.4813602566719055
+            },
+            {
+              "f1": 0.8923076923076924,
+              "false_reject_rate": 0.6190476190476191,
+              "recall": 0.9830508474576272,
+              "threshold": 1.5076478719711304
+            },
+            {
+              "f1": 0.9206349206349206,
+              "false_reject_rate": 0.42857142857142855,
+              "recall": 0.9830508474576272,
+              "threshold": 1.5114715695381165
+            },
+            {
+              "f1": 0.921875,
+              "false_reject_rate": 0.47619047619047616,
+              "recall": 1.0,
+              "threshold": 1.4824029803276062
+            }
+          ],
+          "threshold": 1.5114715695381165
+        },
+        "deployment": {
+          "bank": 20070,
+          "image_auroc": 0.9467103914736626,
+          "image_auroc_ci95": [
+            0.9061231809797089,
+            0.9762246361959418
+          ],
+          "pixel_auroc": 0.9889961247618327
+        },
+        "inline": {
+          "f1": 0.921875,
+          "f1_ci95_rep0": [
+            0.8939393939393939,
+            0.9516129032258065
+          ],
+          "false_reject_rate": 0.47619047619047616,
+          "false_reject_rate_ci95_rep0": [
+            0.2571306264064075,
+            0.7021931612163559
+          ],
+          "image_auroc": 0.9413814306210289,
+          "image_auroc_ci95": [
+            0.89935949989752,
+            0.97499487599918
+          ],
+          "image_auroc_gap": -0.005328960852633791,
+          "n_calibration_defective": 60,
+          "n_evaluation_defective": 59,
+          "n_evaluation_good": 21,
+          "pixel_auroc": 0.9879548717259722,
+          "recall": 1.0,
+          "recall_ci95_rep0": [
+            0.9393910990496601,
+            1.0
+          ],
+          "repetitions": [
+            {
+              "f1": 0.921875,
+              "false_reject_rate": 0.47619047619047616,
+              "recall": 1.0,
+              "threshold": 1.4512149691581726
+            }
+          ],
+          "threshold": 1.4512149691581726
+        },
+        "protocol": {
+          "bank": 25088,
+          "image_auroc": 0.9747899159663866,
+          "image_auroc_ci95": [
+            0.951414224226276,
+            0.9907819225251077
+          ],
+          "pixel_auroc": 0.9898583232125084
+        },
+        "roc_operating_points": {
+          "fpr_at_95_recall": 0.3170731707317073,
+          "fpr_at_99_recall": 0.43902439024390244
+        }
+      }
+    },
+    "counts": {
+      "test_defective": 119,
+      "test_good": 41,
+      "train_good": 320
+    },
+    "device": "mps",
+    "main_ratio": 0.1,
+    "pretrained": true,
+    "published_comparison": {
+      "measured": {
+        "image_auroc": 0.9747899159663866,
+        "pixel_auroc": 0.9898583232125084
+      },
+      "passed": true,
+      "published": {
+        "image_auroc": 0.97,
+        "pixel_auroc": 0.994
+      },
+      "source": "Roth et al., CVPR 2022, tables S1 and S2, PatchCore-10%"
+    }
+  },
+  "seed": 0,
+  "title": "Anomaly detection: mvtec / screw",
+  "versions": {
+    "asyncua": "3.0.1",
+    "numpy": "2.5.5",
+    "onnx": "1.24.0",
+    "onnxruntime": "1.32.0",
+    "opencv-python-headless": "5.1.0.95",
+    "python": "3.12.13",
+    "scikit-learn": "1.10.0",
+    "scipy": "1.18.1",
+    "timm": "1.0.32",
+    "torch": "2.16.0"
+  }
+}

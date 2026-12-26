@@ -27,7 +27,7 @@ other half (20 good, 51 defective).
 Offline values are the mean of 5 random splits. The in-line track uses
 the first split only, so compare it with the "first split" columns. The calibration half holds 49 defective parts, fewer than 100, so a 99% recall target means zero misses and one part fixes the threshold.
 
-Recall target of 99% (QT-01) on unseen parts: resnet18: reached, 1.000 on average, 1.000 to 1.000; wide_resnet50_2: reached, 1.000 on average, 1.000 to 1.000. A lower threshold trades false rejects for recall, so
+Recall target of 99% (QT-01) on unseen parts: resnet18: reached, 1.0000 on average, 1.000 to 1.000; wide_resnet50_2: reached, 1.0000 on average, 1.000 to 1.000. A lower threshold trades false rejects for recall, so
 false-reject rates are only comparable between rows with a similar recall. The intervals are
 exact (Clopper-Pearson) and do not include the uncertainty of the threshold itself.
 
