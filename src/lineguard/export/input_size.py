@@ -2,6 +2,7 @@
 
 import logging
 import tempfile
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
@@ -9,10 +10,12 @@ from typing import Any, Literal
 import numpy as np
 from numpy.typing import NDArray
 
+from lineguard.anomaly.calibration import recall_target_threshold
 from lineguard.anomaly.evaluate import RECALL_TARGET, deployed_metrics, detect_data_source
 from lineguard.anomaly.inline import capture_crops
-from lineguard.anomaly.metrics import auroc, bootstrap_interval, fpr_at_recall
+from lineguard.anomaly.metrics import auroc, bootstrap_interval, fpr_at_recall, threshold_metrics
 from lineguard.data import load_image, scan_category
+from lineguard.data.splits import calibration_evaluation_splits
 from lineguard.export.bench import ROUNDS, time_bundles
 from lineguard.export.build import BuildConfig, build_line_bundle
 from lineguard.parallel import worker_pool
@@ -79,6 +82,31 @@ def _build_and_score(
     return bundle.meta.bank_size, np.array(scores, np.float32)
 
 
+def choose_size(
+    scores: Mapping[int, NDArray[np.float32]],
+    labels: NDArray[np.int64],
+    defect_types: Sequence[str],
+    repeats: int,
+    seed: int,
+) -> dict[str, Any]:
+    """Choose size and threshold on one half of the test set, judge both on the other half.
+
+    The size with the highest AUROC wins, the smaller one if two are equal.
+    """
+    chosen, runs = [], []
+    for calibration, evaluation in calibration_evaluation_splits(defect_types, repeats, seed):
+        truth = labels[calibration]
+        size = max(sorted(scores), key=lambda s: auroc(truth, scores[s][calibration]))
+        own = scores[size]
+        threshold = recall_target_threshold(own[calibration], truth, RECALL_TARGET)
+        metrics = threshold_metrics(labels[evaluation], own[evaluation], threshold)
+        chosen.append(size)
+        runs.append(metrics | {"image_auroc": auroc(labels[evaluation], own[evaluation])})
+    keys = ("image_auroc", "recall", "false_reject_rate")
+    means: dict[str, Any] = {key: float(np.mean([run[key] for run in runs])) for key in keys}
+    return means | {"chosen": chosen, "repetitions": runs}
+
+
 def run_input_size_study(config: InputSizeConfig, out_dir: Path) -> Path:
     """Build every variant, judge it, time the belt variants and write the report."""
     source = detect_data_source(config.root, config.category)
@@ -127,6 +155,7 @@ def run_input_size_study(config: InputSizeConfig, out_dir: Path) -> Path:
                             seed=config.seed,
                             n_resamples=config.n_resamples,
                         ),
+                        "scores": [round(float(s), 5) for s in scores],
                     }
                 )
         # Timing needs the machine for itself, so it starts after the pool has ended.
@@ -139,6 +168,23 @@ def run_input_size_study(config: InputSizeConfig, out_dir: Path) -> Path:
         )
         for row, latency in zip(belt, times, strict=True):
             row["latency_ms"] = latency
+    selection = []
+    for backbone in config.backbones:
+        for images in IMAGES:
+            own = {
+                row["input_size"]: np.array(row["scores"], np.float32)
+                for row in rows
+                if (row["backbone"], row["images"]) == (backbone, images)
+            }
+            result = choose_size(own, labels, defect_types, config.repeats, config.seed)
+            selection.append({"backbone": backbone, "images": images} | result)
+    results = {
+        "rows": rows,
+        "selection": selection,
+        "labels": labels.tolist(),
+        "max_bank": config.max_bank,
+        "threads": config.threads,
+    }
     return write_report(
         out_dir,
         f"input_size_{source}_{config.category}",
@@ -146,8 +192,8 @@ def run_input_size_study(config: InputSizeConfig, out_dir: Path) -> Path:
         data_source=source,
         command=config.command,
         seed=config.seed,
-        results={"rows": rows, "max_bank": config.max_bank, "threads": config.threads},
-        body=_body(config, rows, source, crops[0].shape[0]),
+        results=results,
+        body=_body(config, rows, selection, source, crops[0].shape[0]),
     )
 
 
@@ -172,6 +218,18 @@ def _accuracy_table(rows: list[dict[str, Any]]) -> str:
     return markdown_table(header, body)
 
 
+def _selection_table(selection: list[dict[str, Any]]) -> str:
+    header = ["backbone", "images", "chosen sizes", "image AUROC", "recall", "false-reject rate"]
+    return markdown_table(
+        header,
+        [
+            [s["backbone"], s["images"], ", ".join(map(str, s["chosen"]))]
+            + [s[key] for key in ("image_auroc", "recall", "false_reject_rate")]
+            for s in selection
+        ],
+    )
+
+
 def _latency_table(rows: list[dict[str, Any]]) -> str:
     header = ["backbone", "input", "extract p50", "score p50", "total p50", "total p95"]
     return markdown_table(
@@ -186,7 +244,11 @@ def _latency_table(rows: list[dict[str, Any]]) -> str:
 
 
 def _body(
-    config: InputSizeConfig, rows: list[dict[str, Any]], source: DataSource, crop_px: int
+    config: InputSizeConfig,
+    rows: list[dict[str, Any]],
+    selection: list[dict[str, Any]],
+    source: DataSource,
+    crop_px: int,
 ) -> str:
     belt = [r for r in rows if r["images"] == "belt"]
     original = [r for r in rows if r["images"] == "original"]
@@ -203,7 +265,8 @@ Recall and false-reject rate are measured at a threshold that is set for {RECALL
 on one half of the test set and judged on the other half ({any_run["n_evaluation_good"]} good,
 {any_run["n_evaluation_defective"]} defective): mean and range of {config.repeats} random splits.
 
-**Read with care.** The sizes are compared on the test set, so the best row is optimistic. With
+**Read with care.** The sizes are compared on the test set, so the best row is optimistic; the
+section "Size chosen without the evaluation parts" removes this effect. With
 this few good parts, one part changes the false-reject rate of a split by
 {1 / any_run["n_evaluation_good"]:.3f}. A false-reject rate can only be compared between rows with
 a similar recall; AUROC and FPR at 95% recall do not depend on a threshold.
@@ -220,6 +283,14 @@ enlarges this image: it adds no detail, but every patch covers a smaller area of
 What a camera with a higher resolution could give.
 
 {_accuracy_table(original)}
+
+## Size chosen without the evaluation parts
+
+In every split, the size with the highest AUROC on the calibration half is used, and recall,
+false-reject rate and AUROC come from the other half (means of {config.repeats} splits). This is
+the honest figure for the whole procedure, the choice of the size included.
+
+{_selection_table(selection)}
 
 ## Latency per part (ms)
 
