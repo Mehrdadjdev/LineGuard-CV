@@ -11,6 +11,7 @@ import cv2
 
 from lineguard.config import SimulatorConfig, config_hash
 from lineguard.data import scan_category
+from lineguard.data.splits import calibration_evaluation_splits
 from lineguard.simulator.providers import (
     DatasetPartProvider,
     PartProvider,
@@ -41,10 +42,15 @@ def build_provider(config: SimulatorConfig) -> PartProvider:
     if config.parts.kind == "synthetic":
         return SyntheticPartProvider(config.seed, config.defects.rate, size)
     samples = scan_category(config.parts.root, config.parts.category)
-    test = [s for s in samples if s.split == "test"]
+    tests = [s for s in samples if s.split == "test"]
+    # The other half set the threshold. Showing it to the line would flatter the result.
+    _, evaluation = calibration_evaluation_splits(
+        [s.defect_type for s in tests], repeats=1, seed=config.parts.split_seed
+    )[0]
+    shown = [tests[i] for i in evaluation]
     return DatasetPartProvider(
-        good=[s for s in test if s.label == 0],
-        defective=[s for s in test if s.label == 1],
+        good=[s for s in shown if s.label == 0],
+        defective=[s for s in shown if s.label == 1],
         defect_rate=config.defects.rate,
         seed=config.seed,
         size=size,

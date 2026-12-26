@@ -43,6 +43,9 @@ class PartSourceConfig(_Model):
     kind: Literal["synthetic", "dataset"] = "synthetic"
     root: Path = Path("data/synthetic")
     category: str = "synthetic_disc"
+    split_seed: int = Field(
+        default=0, description="seed of the bundle; only its evaluation images ride the belt"
+    )
 
 
 class SimulatorConfig(_Model):

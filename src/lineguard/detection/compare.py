@@ -2,7 +2,6 @@
 
 import time
 from collections.abc import Sequence
-from concurrent.futures import ProcessPoolExecutor
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from typing import Any
@@ -15,6 +14,7 @@ from lineguard.detection.base import Detection, Detector, box_iou
 from lineguard.detection.classical import ClassicalDetector
 from lineguard.detection.dataset import Scene, SceneConfig, scenes
 from lineguard.detection.learned import LearnedDetector
+from lineguard.parallel import worker_pool
 from lineguard.reporting import markdown_table, percentiles, write_report
 
 _TEST_SEED_OFFSET = 7_000_000
@@ -124,7 +124,7 @@ def _latency(
 
 
 def run_comparison(models: Sequence[Path], count: int, seed: int, out_dir: Path) -> Path:
-    with ProcessPoolExecutor(max_workers=len(SCENARIOS)) as pool:
+    with worker_pool(len(SCENARIOS)) as pool:
         jobs = {
             name: pool.submit(_run_scenario, config, models, count, seed + _TEST_SEED_OFFSET)
             for name, config in SCENARIOS.items()

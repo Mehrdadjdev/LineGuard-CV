@@ -4,6 +4,7 @@ import pytest
 from lineguard.anomaly.metrics import (
     auroc,
     bootstrap_interval,
+    exact_interval,
     fpr_at_recall,
     threshold_metrics,
 )
@@ -40,3 +41,10 @@ def test_bootstrap_is_seeded_and_brackets_the_estimate() -> None:
 def test_bootstrap_of_a_perfect_result_has_no_width() -> None:
     labels = np.repeat([0, 1], 10)
     assert bootstrap_interval(auroc, labels, labels * 1.0, n_resamples=50, seed=0) == (1.0, 1.0)
+
+
+def test_exact_interval_known_values() -> None:
+    assert exact_interval(48, 48) == pytest.approx((0.9260, 1.0), abs=1e-4)
+    assert exact_interval(0, 20) == pytest.approx((0.0, 0.1684), abs=1e-4)
+    assert exact_interval(5, 10) == pytest.approx((0.1871, 0.8129), abs=1e-4)
+    assert exact_interval(0, 0) == (0.0, 1.0)

@@ -3,7 +3,6 @@
 import hashlib
 import logging
 import warnings
-from concurrent.futures import ProcessPoolExecutor
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
@@ -26,12 +25,12 @@ from lineguard.detection.learned import (
     prepare,
     write_detector,
 )
+from lineguard.parallel import worker_pool
 from lineguard.reporting import library_versions, markdown_table, write_report
 
 logger = logging.getLogger(__name__)
 _OPSET = 20
-_VALIDATION_START = 1_000_000  # scene numbers never used for training
-_CHECK_START = 2_000_000
+_VALIDATION_SEED = 5_000_000  # added to the seed: other belts and parts than in training
 _CHECK_FRAMES = 20
 _MAX_DIFFERENCE = 1e-3
 
@@ -78,16 +77,14 @@ def _render(seed: int, start: int, count: int, width: int, height: int) -> list[
     return items
 
 
-def _load(config: TrainConfig, start: int, count: int) -> list[Encoded]:
+def _load(config: TrainConfig, seed: int, count: int) -> list[Encoded]:
     """Render scenes in worker processes. The result does not depend on their number."""
     if config.workers <= 1:
-        return _render(config.seed, start, count, config.width, config.height)
+        return _render(seed, 0, count, config.width, config.height)
     step = 64
-    with ProcessPoolExecutor(max_workers=config.workers) as pool:
+    with worker_pool(config.workers) as pool:
         jobs = [
-            pool.submit(
-                _render, config.seed, start + k, min(step, count - k), config.width, config.height
-            )
+            pool.submit(_render, seed, k, min(step, count - k), config.width, config.height)
             for k in range(0, count, step)
         ]
         return [item for job in jobs for item in job.result()]
@@ -134,7 +131,7 @@ def _export_check(model: CenterNet, folder: Path, config: TrainConfig) -> dict[s
     """Largest heatmap difference between PyTorch and the exported graph on seeded scenes."""
     detector = LearnedDetector(DetectorConfig(kind="learned", model=folder))
     worst = 0.0
-    for scene in scenes(config.seed, _CHECK_FRAMES, SceneConfig(), _CHECK_START):
+    for scene in scenes(config.seed + _VALIDATION_SEED, _CHECK_FRAMES, SceneConfig()):
         batch = torch.from_numpy(prepare(scene.image, config.width, config.height))
         with torch.no_grad():
             expected = model(batch)[0].numpy()
@@ -150,8 +147,8 @@ def train_detector(config: TrainConfig) -> tuple[CenterNet, DetectorMeta]:
     with torch.random.fork_rng():  # seeds the new layers without touching global state
         torch.manual_seed(config.seed)
         model = CenterNet(pretrained=config.pretrained).to(device)
-    train = _load(config, 0, config.train_scenes)
-    validation = _load(config, _VALIDATION_START, config.validation_scenes)
+    train = _load(config, config.seed, config.train_scenes)
+    validation = _load(config, config.seed + _VALIDATION_SEED, config.validation_scenes)
     steps = config.epochs * -(-len(train) // config.batch_size)
     optimiser = torch.optim.AdamW(model.parameters(), lr=config.learning_rate, weight_decay=1e-4)
     schedule = torch.optim.lr_scheduler.OneCycleLR(
@@ -228,14 +225,14 @@ def write_training_report(config: TrainConfig, meta: DetectorMeta, out_dir: Path
 CenterNet-style network on a ResNet-18 backbone with ImageNet weights, input
 {config.width} x {config.height}, output stride {STRIDE}. Trained on {config.train_scenes}
 simulated scenes with random belt, lane, lighting, blur, noise and foreign objects;
-{config.validation_scenes} other scenes for validation. Device: {device}, {config.epochs}
-epochs. The weights of epoch {int(best["epoch"])} (validation loss {best["validation"]:.3f})
-were exported.
+{config.validation_scenes} scenes with other belts and parts for validation.
+Device: {device}, {config.epochs} epochs. The weights of epoch {int(best["epoch"])}
+(validation loss {best["validation"]:.3f}) were exported.
 
 Runs on the same device reproduce the data exactly; the weights can differ slightly,
 because GPU kernels are not bit-exact.
 
-The ONNX graph was compared with PyTorch on {check["frames"]} other scenes: the heatmaps
+The ONNX graph was compared with PyTorch on {check["frames"]} scenes: the heatmaps
 differ by at most {check["heatmap_max_difference"]:.1e} (limit {_MAX_DIFFERENCE:.0e}).
 
 {markdown_table(["epoch", "training loss", "validation loss"], rows)}

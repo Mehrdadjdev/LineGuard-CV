@@ -1,7 +1,6 @@
 """Send dataset images down the simulated belt and collect what the camera station sees."""
 
 from collections.abc import Sequence
-from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
 from numpy.typing import NDArray
@@ -9,6 +8,7 @@ from numpy.typing import NDArray
 from lineguard.config import LineConfig, SimulatorConfig
 from lineguard.data import Sample, load_image
 from lineguard.detection import ClassicalDetector
+from lineguard.parallel import worker_pool
 from lineguard.simulator import ConveyorSimulator, PartSample
 from lineguard.tracking import CropStation
 
@@ -67,7 +67,7 @@ def capture_crops(
     chunks = [samples[i : i + _CHUNK] for i in range(0, len(samples), _CHUNK)]
     if len(chunks) <= 1:
         return [crop for chunk in chunks for crop in _capture_chunk(chunk, simulator, seed)]
-    with ProcessPoolExecutor(max_workers=min(workers, len(chunks))) as pool:
+    with worker_pool(min(workers, len(chunks))) as pool:
         futures = [
             pool.submit(_capture_chunk, chunk, simulator, seed + k)
             for k, chunk in enumerate(chunks)

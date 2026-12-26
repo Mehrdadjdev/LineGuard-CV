@@ -2,7 +2,6 @@
 
 import tempfile
 from collections.abc import Sequence
-from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -19,6 +18,7 @@ from lineguard.config import (
     SimulatorConfig,
 )
 from lineguard.monitoring import Level
+from lineguard.parallel import worker_pool
 from lineguard.reporting import markdown_table, write_report
 from lineguard.runtime import Bundle, load_bundle
 from lineguard.simulator import drift_level
@@ -52,7 +52,10 @@ def _duration(config: LineConfig, parts: int) -> float:
 def _config(bundle: Bundle, root: Path, audit: Path, **simulator: Any) -> LineConfig:
     synthetic = bundle.meta.data_source == "synthetic"
     source = PartSourceConfig(
-        kind="synthetic" if synthetic else "dataset", root=root, category=bundle.meta.category
+        kind="synthetic" if synthetic else "dataset",
+        root=root,
+        category=bundle.meta.category,
+        split_seed=bundle.meta.seed,
     )
     return LineConfig(
         simulator=SimulatorConfig(parts=source, **simulator), audit=AuditConfig(root=audit)
@@ -123,6 +126,7 @@ def run_live(bundle_path: Path, root: Path, parts: int, url: str | None = None) 
         "uninspected": report.run.counters.get("UNINSPECTED", 0),
         "dropped_frames": report.run.dropped_frames,
         "ack_ms": report.ack_ms,
+        "trigger_to_ack_ms": report.trigger_to_ack_ms,
         "latency_ms": report.run.latency_ms,
         "audit": report.audit,
     }
@@ -137,7 +141,7 @@ def run_station_report(
     scenarios: Sequence[DriftScenario] = SCENARIOS,
 ) -> Path:
     meta = load_bundle(bundle_path).meta
-    with ProcessPoolExecutor(max_workers=len(scenarios)) as pool:
+    with worker_pool(len(scenarios)) as pool:
         jobs = [pool.submit(run_drift, s, bundle_path, root) for s in scenarios]
         drifts = [job.result() for job in jobs]
     live = run_live(bundle_path, root, live_parts, url)  # timed, so nothing runs next to it
@@ -184,8 +188,9 @@ def _body(live: dict[str, Any], drifts: list[dict[str, Any]]) -> str:
         ["trigger to decision", *(decision[p] for p in ("p50", "p95", "p99"))],
         ["decision to PLC acknowledgement", *(ack[p] for p in ("p50", "p95", "p99"))],
     ]
-    total = decision["p95"] + ack["p95"]
-    met = "met" if total <= 150 else "not met"
+    total = live["trigger_to_ack_ms"]
+    rows.append(["trigger to PLC acknowledgement", *(total[p] for p in ("p50", "p95", "p99"))])
+    met = "met" if total["p95"] <= 150 else "not met"
     sections = "\n".join(_drift_section(d) for d in drifts)
     return f"""
 Camera, belt, PLC and reject gate are simulated. The OPC UA communication is real, over
@@ -200,7 +205,7 @@ the loopback interface.
   UNINSPECTED: {live["uninspected"]}. Rejected without a result:
   {live["plc"]["no_result_rejects"]}. Dropped frames: {live["dropped_frames"]}.
 - Design target NFR-02, trigger to acknowledged result p95 at most 150 ms: {met}
-  (at most {total:.1f} ms, the sum of the two p95 values).
+  ({total["p95"]:.1f} ms).
 
 {markdown_table(["step (ms)", "p50", "p95", "p99"], rows)}
 
@@ -209,8 +214,9 @@ the loopback interface.
 {drifts[0]["scenario"]["parts"]} parts per scenario in simulated time. Drift starts at part
 {drifts[0]["scenario"]["start_part"]} and grows for {drifts[0]["scenario"]["ramp_parts"]} parts.
 Windows of {drifts[0]["scenario"]["window"]} parts (the default is 200) keep the runs short;
-the first window is the commissioning reference. Brightness and sharpness
-are relative to it. True gain and blur are those at the end of the window.
+the NOK rate of the first window is the reference. Brightness and sharpness
+are relative to the parts the bundle was validated with. True gain and blur are those at
+the end of the window.
 
 {sections}
 """

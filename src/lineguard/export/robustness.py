@@ -10,23 +10,22 @@ from numpy.typing import NDArray
 from lineguard.anomaly.evaluate import detect_data_source
 from lineguard.anomaly.inline import capture_crops
 from lineguard.anomaly.metrics import auroc, threshold_metrics
-from lineguard.anomaly.splits import bank_validation_split, calibration_evaluation_splits
-from lineguard.config import DriftConfig
-from lineguard.data import scan_category
+from lineguard.config import DriftConfig, LineConfig
+from lineguard.data import Sample, scan_category
+from lineguard.data.splits import bank_validation_split, calibration_evaluation_splits
 from lineguard.reporting import markdown_table, write_report
 from lineguard.runtime import BundleInspector, load_bundle
-from lineguard.simulator import apply_disturbance
 from lineguard.tracking import image_quality
 
 GAINS = (0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3, 1.5)
-BLURS = (0.0, 0.5, 0.75, 1.0, 1.5, 2.0)
+BLURS = (0.0, 0.5, 0.75, 1.0, 1.25, 1.5, 2.0)
 MAX_RECALL_LOSS = 0.02
 MAX_FALSE_REJECT_RISE = 0.05
 
 
 @dataclass(frozen=True)
 class _Set:
-    crops: list[NDArray[np.uint8]]
+    samples: list[Sample]
     labels: NDArray[np.int64]
     types: list[str]
 
@@ -41,38 +40,47 @@ def _evaluation_set(root: Path, category: str, seed: int) -> _Set:
         [s.defect_type for s in tests], repeats=1, seed=seed
     )[0]
     chosen = [train[i] for i in validation] + [tests[i] for i in evaluation]
-    return _Set(
-        capture_crops(chosen, seed=seed),
-        np.array([s.label for s in chosen]),
-        [s.defect_type for s in chosen],
+    return _Set(chosen, np.array([s.label for s in chosen]), [s.defect_type for s in chosen])
+
+
+@dataclass(frozen=True)
+class _Level:
+    """What the station sees and decides with one constant amount of drift."""
+
+    scores: NDArray[np.float64]
+    brightness: float
+    sharpness: float
+
+
+def _observe(
+    inspector: BundleInspector, data: _Set, seed: int, gain: float = 1.0, blur: float = 0.0
+) -> _Level:
+    """Send the parts down the belt. The drift acts before the sensor noise, as in a camera."""
+    drift = DriftConfig(ramp_s=1e-6, brightness_gain_end=gain, blur_sigma_end=blur)
+    simulator = LineConfig().simulator.model_copy(update={"drift": drift})
+    crops = capture_crops(data.samples, simulator, seed)
+    quality = [image_quality(crop) for crop in crops]
+    return _Level(
+        scores=np.array([inspector.infer(crop).score for crop in crops]),
+        brightness=float(np.mean([q.brightness for q in quality])),
+        sharpness=float(np.mean([q.sharpness for q in quality])),
     )
 
 
-def _measure(
-    inspector: BundleInspector, data: _Set, drift: DriftConfig, threshold: float
-) -> dict[str, float]:
-    rng = np.random.default_rng(0)
-    images = [apply_disturbance(crop, 1.0, drift, rng) for crop in data.crops]
-    scores = np.array([inspector.infer(image).score for image in images])
-    before = [image_quality(crop) for crop in data.crops]
-    after = [image_quality(image) for image in images]
-    metrics = threshold_metrics(data.labels, scores, threshold)
+def _measure(level: _Level, nominal: _Level, data: _Set, threshold: float) -> dict[str, float]:
+    metrics = threshold_metrics(data.labels, level.scores, threshold)
     return {
-        "image_auroc": auroc(data.labels, scores),
+        "image_auroc": auroc(data.labels, level.scores),
         "recall": metrics["recall"],
         "false_reject_rate": metrics["false_reject_rate"],
-        "brightness": float(
-            np.mean([a.brightness for a in after]) / np.mean([b.brightness for b in before])
-        ),
-        "sharpness": float(
-            np.mean([a.sharpness for a in after]) / np.mean([b.sharpness for b in before])
-        ),
+        "brightness": level.brightness / nominal.brightness,
+        "sharpness": level.sharpness / nominal.sharpness,
     }
 
 
-def _by_type(inspector: BundleInspector, data: _Set, threshold: float) -> list[dict[str, Any]]:
-    """Scores relative to the threshold, per defect type, without any disturbance."""
-    ratios = np.array([inspector.infer(crop).score for crop in data.crops]) / threshold
+def _by_type(level: _Level, data: _Set, threshold: float) -> list[dict[str, Any]]:
+    """Scores relative to the threshold, per defect type."""
+    ratios = level.scores / threshold
     rows = []
     for name in sorted(set(data.types), key=lambda t: (t != "good", t)):
         own = ratios[[t == name for t in data.types]]
@@ -116,20 +124,16 @@ def run_robustness(bundle_path: Path, root: Path, out_dir: Path) -> Path:
         raise ValueError(f"the bundle was built from {meta.data_source} data, not from {source}")
     data = _evaluation_set(root, meta.category, meta.seed)
     inspector = BundleInspector(bundle, threads=3)
-    # Crops come from the simulated camera and already contain its noise.
+    base = _observe(inspector, data, meta.seed)
+
+    def measure(gain: float = 1.0, blur: float = 0.0) -> dict[str, float]:
+        same = gain == 1.0 and blur == 0.0
+        level = base if same else _observe(inspector, data, meta.seed, gain, blur)
+        return _measure(level, base, data, meta.threshold)
+
     sweeps = {
-        "gain": [
-            {"gain": g}
-            | _measure(
-                inspector, data, DriftConfig(brightness_gain_end=g, noise_std=0), meta.threshold
-            )
-            for g in GAINS
-        ],
-        "blur": [
-            {"blur": b}
-            | _measure(inspector, data, DriftConfig(blur_sigma_end=b, noise_std=0), meta.threshold)
-            for b in BLURS
-        ],
+        "gain": [{"gain": g} | measure(gain=g) for g in GAINS],
+        "blur": [{"blur": b} | measure(blur=b) for b in BLURS],
     }
     nominal = next(r for r in sweeps["gain"] if r["gain"] == 1.0)
     for rows in sweeps.values():
@@ -142,7 +146,7 @@ def run_robustness(bundle_path: Path, root: Path, out_dir: Path) -> Path:
         "good": int((data.labels == 0).sum()),
         "defective": int((data.labels == 1).sum()),
         "sweeps": sweeps,
-        "by_type": _by_type(inspector, data, meta.threshold),
+        "by_type": _by_type(base, data, meta.threshold),
         "usable_gain": usable_range(sweeps["gain"], "gain", 1.0),
         "usable_blur": usable_range(sweeps["blur"], "blur", 0.0),
     }
@@ -170,7 +174,7 @@ def _body(results: dict[str, Any]) -> str:
     gain, blur = results["usable_gain"], results["usable_blur"]
     types = [list(row.values()) for row in results["by_type"]]
     return f"""
-Synthetic lighting gain and Gaussian blur are applied to belt crops; the bundle
+The simulated camera adds a constant lighting gain or Gaussian blur before its noise; the bundle
 ({results["backbone"]}, threshold {results["threshold"]:.3f}) stays as shipped. The
 {results["good"]} good and {results["defective"]} defective parts were used neither for the
 memory bank nor for the threshold.

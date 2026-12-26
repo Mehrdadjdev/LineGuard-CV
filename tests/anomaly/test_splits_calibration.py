@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 
 from lineguard.anomaly.calibration import normal_quantile_threshold, recall_target_threshold
-from lineguard.anomaly.splits import bank_validation_split, calibration_evaluation_splits
+from lineguard.data.splits import bank_validation_split, calibration_evaluation_splits
 
 
 def test_bank_and_validation_are_a_partition() -> None:

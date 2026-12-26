@@ -15,10 +15,16 @@ from lineguard.anomaly.calibration import recall_target_threshold
 from lineguard.anomaly.coreset import greedy_coreset
 from lineguard.anomaly.extractor import PatchExtractor, create_extractor, extract, pick_device
 from lineguard.anomaly.inline import capture_crops
-from lineguard.anomaly.metrics import auroc, bootstrap_interval, fpr_at_recall, threshold_metrics
+from lineguard.anomaly.metrics import (
+    auroc,
+    bootstrap_interval,
+    exact_interval,
+    fpr_at_recall,
+    threshold_metrics,
+)
 from lineguard.anomaly.scorer import Scorer, score
-from lineguard.anomaly.splits import bank_validation_split, calibration_evaluation_splits
 from lineguard.data import DATASET_MARKER, load_image, scan_category
+from lineguard.data.splits import bank_validation_split, calibration_evaluation_splits
 from lineguard.reporting import DataSource, markdown_table, write_report
 from lineguard.runtime.preprocess import PreprocessSpec, crop_mask
 
@@ -122,14 +128,17 @@ def _deployed_metrics(
     }
     result["threshold"] = first
     result["repetitions"] = runs
-    for key in ("recall", "false_reject_rate", "f1"):
-        result[f"{key}_ci95_rep0"] = bootstrap_interval(
-            lambda y, s, k=key: threshold_metrics(y, s, first)[k],  # type: ignore[misc]
-            test.labels[evaluation],
-            scores[evaluation],
-            config.n_resamples,
-            config.seed,
-        )
+    truth, rejected = test.labels[evaluation], scores[evaluation] >= first
+    for key, label in (("recall", 1), ("false_reject_rate", 0)):
+        own = rejected[truth == label]
+        result[f"{key}_ci95_rep0"] = exact_interval(int(own.sum()), len(own))
+    result["f1_ci95_rep0"] = bootstrap_interval(
+        lambda y, s: threshold_metrics(y, s, first)["f1"],
+        truth,
+        scores[evaluation],
+        config.n_resamples,
+        config.seed,
+    )
     result["n_calibration_defective"] = int(test.labels[calibration].sum())
     result["n_evaluation_defective"] = int(test.labels[evaluation].sum())
     result["n_evaluation_good"] = int((test.labels[evaluation] == 0).sum())
@@ -242,10 +251,25 @@ def _render_paper(comparison: dict[str, Any] | None) -> str:
 
 {markdown_table(["metric", "published", "this implementation"], rows)}
 
-Published: {comparison["source"]}. Same backbone, coreset ratio and protocol. Requirement QT-03
-(image AUROC no more than {PUBLISHED_TOLERANCE} below the published value) is {verdict}.
+Published: {comparison["source"]}. Same backbone, coreset ratio and protocol. One difference:
+the paper re-weights the image score with the neighbourhood of the nearest bank entry; here
+the image score is the highest patch distance. Requirement QT-03 (image AUROC no more than
+{PUBLISHED_TOLERANCE} below the published value) is {verdict}.
 
 """
+
+
+def _render_target(backbones: dict[str, Any]) -> str:
+    """QT-01: the threshold is set for a recall on one half; does it hold on the other?"""
+    parts = []
+    for name, r in backbones.items():
+        runs = [run["recall"] for run in r["deployed_threshold"]["repetitions"]]
+        mean = r["deployed_threshold"]["recall"]
+        verdict = "reached" if mean >= RECALL_TARGET else "NOT reached"
+        parts.append(
+            f"{name}: {verdict}, {mean:.3f} on average, {min(runs):.3f} to {max(runs):.3f}"
+        )
+    return f"Recall target of {RECALL_TARGET:.0%} (QT-01) on unseen parts: {'; '.join(parts)}."
 
 
 def _interval(values: Sequence[float]) -> str:
@@ -315,6 +339,10 @@ The threshold is set on one half of the test set for {RECALL_TARGET:.0%} recall 
 other half ({any_run["n_evaluation_good"]} good, {any_run["n_evaluation_defective"]} defective).
 Offline values are the mean of {len(any_run["repetitions"])} random splits. The in-line track uses
 the first split only, so compare it with the "first split" columns.{small}
+
+{_render_target(results["backbones"])} A lower threshold trades false rejects for recall, so
+false-reject rates are only comparable between rows with a similar recall. The intervals are
+exact (Clopper-Pearson) and do not include the uncertainty of the threshold itself.
 
 {
         markdown_table(

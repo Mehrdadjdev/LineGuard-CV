@@ -2,7 +2,6 @@
 
 import time
 from collections.abc import Iterable
-from concurrent.futures import ProcessPoolExecutor
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
@@ -18,6 +17,7 @@ from lineguard.config import (
     VisionConfig,
 )
 from lineguard.detection import ClassicalDetector, Detector, Quad, quad_angle_deg
+from lineguard.parallel import worker_pool
 from lineguard.reporting import markdown_table, percentiles, write_report
 from lineguard.simulator import ConveyorSimulator, build_provider
 from lineguard.tracking.station import CropStation
@@ -161,7 +161,7 @@ def measure_latency(config: SimulatorConfig, warmup: int = 30) -> dict[str, dict
 def run_tracking_report(n_parts: int, seed: int, out_dir: Path) -> list[ScenarioResult]:
     """Evaluate all scenarios in parallel, then measure latency alone on the machine."""
     configs = scenarios(n_parts, seed)
-    with ProcessPoolExecutor(max_workers=len(configs)) as pool:
+    with worker_pool(len(configs)) as pool:
         futures = [pool.submit(evaluate_scenario, name, c) for name, c in configs.items()]
         results = [f.result() for f in futures]
     latency = measure_latency(configs["nominal"].model_copy(update={"duration_s": 20.0}))

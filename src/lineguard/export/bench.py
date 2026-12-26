@@ -1,8 +1,8 @@
 """Latency and accuracy of model bundles, and a real-time run of the simulated line."""
 
+import logging
 import tempfile
 from collections.abc import Sequence
-from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
@@ -15,9 +15,13 @@ from lineguard.anomaly.inline import capture_crops
 from lineguard.config import LineConfig, PartSourceConfig, SimulatorConfig
 from lineguard.data import scan_category
 from lineguard.export.build import BuildConfig, build_line_bundle
+from lineguard.parallel import worker_pool
 from lineguard.pipeline import RunReport, run_line
 from lineguard.reporting import markdown_table, percentiles, write_report
-from lineguard.runtime import BundleInspector, load_bundle
+from lineguard.runtime import BundleInspector, Inference, load_bundle
+from lineguard.simulator import build_provider
+
+logger = logging.getLogger(__name__)
 
 STAGES = (
     "detect",
@@ -30,6 +34,7 @@ STAGES = (
     "trigger_to_publish",
 )
 
+ROUNDS = 3
 PRECISIONS: tuple[Literal["fp32", "int8"], ...] = ("fp32", "int8")
 
 
@@ -81,19 +86,36 @@ def _build(config: BenchConfig, variant: _Variant, out: Path, crops: Path) -> No
     build_line_bundle(build, crops=list(np.load(crops)))
 
 
-def _time_bundle(
-    path: Path, crops: Sequence[NDArray[np.uint8]], threads: int, config: BenchConfig
-) -> dict[str, Any]:
-    inspector = BundleInspector(load_bundle(path), threads)
-    runs = [
-        inspector.infer(crops[i % len(crops)]) for i in range(config.warmup + config.variant_parts)
-    ]
-    kept = runs[config.warmup :]
-    return {
-        "extract": percentiles([r.extract_ms for r in kept]),
-        "score": percentiles([r.score_ms for r in kept]),
-        "total": percentiles([r.extract_ms + r.score_ms for r in kept]),
-    }
+def _time_bundles(
+    settings: Sequence[tuple[Path, int]], crops: Sequence[NDArray[np.uint8]], config: BenchConfig
+) -> list[dict[str, Any]]:
+    """Time ``(bundle, threads)`` settings in turns.
+
+    Clock speed and temperature change over minutes. With several short rounds instead of
+    one long run per setting, such a change affects all settings alike.
+    """
+    rounds: list[list[list[Inference]]] = [[] for _ in settings]
+    warmup = -(-config.warmup // ROUNDS)
+    count = -(-config.variant_parts // ROUNDS)
+    for k in range(ROUNDS):
+        for setting, (path, threads) in enumerate(settings):
+            inspector = BundleInspector(load_bundle(path), threads)
+            runs = [inspector.infer(crops[i % len(crops)]) for i in range(warmup + count)]
+            rounds[setting].append(runs[warmup:])
+        logger.info("timing round %d of %d done", k + 1, ROUNDS)
+    results = []
+    for own in rounds:
+        kept = [r for part in own for r in part]
+        medians = [float(np.median([r.extract_ms for r in part])) for part in own]
+        results.append(
+            {
+                "extract": percentiles([r.extract_ms for r in kept]),
+                "extract_p50_range": [min(medians), max(medians)],
+                "score": percentiles([r.score_ms for r in kept]),
+                "total": percentiles([r.extract_ms + r.score_ms for r in kept]),
+            }
+        )
+    return results
 
 
 def _line_config(config: BenchConfig, source: str, parts: int) -> LineConfig:
@@ -104,6 +126,7 @@ def _line_config(config: BenchConfig, source: str, parts: int) -> LineConfig:
             kind="synthetic" if source == "synthetic" else "dataset",
             root=config.root,
             category=config.category,
+            split_seed=config.seed,
         ),
     )
     belt = simulator.belt
@@ -123,6 +146,15 @@ def _summary(report: RunReport) -> dict[str, Any]:
     }
 
 
+def _distinct_images(line: LineConfig, report: RunReport) -> dict[str, int]:
+    """Dataset images are drawn with replacement, so there are fewer images than parts."""
+    provider = build_provider(line.simulator)
+    seen: dict[int, set[str]] = {0: set(), 1: set()}
+    for part_id, label in report.true_labels.items():
+        seen[label].add(provider.get(part_id).source)
+    return {"good": len(seen[0]), "defective": len(seen[1])}
+
+
 def run_bench(config: BenchConfig, out_dir: Path) -> Path:
     """Build all variants, time them one after the other and write the report."""
     source = detect_data_source(config.root, config.category)
@@ -139,7 +171,7 @@ def run_bench(config: BenchConfig, out_dir: Path) -> Path:
     with tempfile.TemporaryDirectory() as folder:
         work = Path(folder)
         np.save(work / "crops.npy", np.stack(crops))
-        with ProcessPoolExecutor(max_workers=2) as pool:
+        with worker_pool(2) as pool:
             jobs = [
                 pool.submit(_build, config, v, work / v.name, work / "crops.npy") for v in variants
             ]
@@ -147,38 +179,41 @@ def run_bench(config: BenchConfig, out_dir: Path) -> Path:
                 job.result()
 
         # Everything from here on is timed, so it runs strictly one after the other.
+        settings = [(variant, threads) for variant in variants for threads in config.threads]
+        times = _time_bundles(
+            [(work / v.name, threads) for v, threads in settings], crops[len(train) :], config
+        )
         rows = []
-        for variant in variants:
+        for (variant, threads), latency in zip(settings, times, strict=True):
             bundle = load_bundle(work / variant.name)
-            for threads in config.threads:
-                rows.append(
-                    {
-                        "backbone": variant.backbone,
-                        "precision": variant.precision,
-                        "ratio": variant.ratio,
-                        "threads": threads,
-                        "bank_size": bundle.meta.bank_size,
-                        "extractor_mb": (bundle.path / "extractor.onnx").stat().st_size / 1e6,
-                        "evaluation": bundle.meta.evaluation,
-                        "latency_ms": _time_bundle(
-                            bundle.path, crops[len(train) :], threads, config
-                        ),
-                    }
-                )
+            rows.append(
+                {
+                    "backbone": variant.backbone,
+                    "precision": variant.precision,
+                    "ratio": variant.ratio,
+                    "threads": threads,
+                    "bank_size": bundle.meta.bank_size,
+                    "extractor_mb": (bundle.path / "extractor.onnx").stat().st_size / 1e6,
+                    "evaluation": bundle.meta.evaluation,
+                    "latency_ms": latency,
+                }
+            )
         reference = work / _Variant(config.backbones[0], "fp32", config.ratios[-1]).name
         offline = run_line(
             _line_config(config, source, config.parts + config.warmup),
             reference,
             warmup_parts=config.warmup,
         )
-        live = run_line(_line_config(config, source, config.live_parts), reference, live=True)
+        live_config = _line_config(config, source, config.live_parts)
+        live = run_line(live_config, reference, live=True)
+        images = _distinct_images(live_config, live)
 
     results = {
         "variants": rows,
         "warmup": config.warmup,
         "parts": config.parts,
         "pipeline": _summary(offline),
-        "live": _summary(live),
+        "live": _summary(live) | {"distinct_images": images},
     }
     return write_report(
         out_dir,
@@ -214,20 +249,27 @@ def _latency_table(rows: list[dict[str, Any]]) -> str:
 
 
 def _precision_table(rows: list[dict[str, Any]]) -> str:
-    header = ["backbone", "coreset", "threads", "AUROC FP32", "AUROC INT8", "difference"]
+    """Each precision at its own best thread count: nobody would deploy the slower one."""
+    header = ["backbone", "coreset", "AUROC FP32", "AUROC INT8", "difference"]
     header += ["extract FP32 (ms)", "extract INT8 (ms)", "speed-up", "size FP32 / INT8 (MB)"]
+
+    def p50(row: dict[str, Any]) -> float:
+        return float(row["latency_ms"]["extract"]["p50"])
+
+    def cell(row: dict[str, Any]) -> str:
+        low, high = row["latency_ms"]["extract_p50_range"]
+        threads = "1 thread" if row["threads"] == 1 else f"{row['threads']} threads"
+        return f"{p50(row):.1f} ({low:.1f} to {high:.1f}), {threads}"
+
     body: list[list[Any]] = []
-    for fp32 in (r for r in rows if r["precision"] == "fp32"):
-        same = ("backbone", "ratio", "threads")
-        int8 = next(
-            r for r in rows if r["precision"] == "int8" and all(r[k] == fp32[k] for k in same)
-        )
+    for backbone, ratio in dict.fromkeys((r["backbone"], r["ratio"]) for r in rows):
+        same = [r for r in rows if (r["backbone"], r["ratio"]) == (backbone, ratio)]
+        fp32, int8 = (min((r for r in same if r["precision"] == p), key=p50) for p in PRECISIONS)
         auc, auc8 = (r["evaluation"]["image_auroc_full_test"] for r in (fp32, int8))
-        time, time8 = (r["latency_ms"]["extract"]["p50"] for r in (fp32, int8))
         body.append(
             [
-                *(fp32["backbone"], f"{fp32['ratio']:.0%}", fp32["threads"], auc, auc8),
-                *(f"{auc8 - auc:+.4f}", time, time8, f"{time / time8:.2f}x"),
+                *(backbone, f"{ratio:.0%}", auc, auc8, f"{auc8 - auc:+.4f}"),
+                *(cell(fp32), cell(int8), f"{p50(fp32) / p50(int8):.2f}x"),
                 f"{fp32['extractor_mb']:.1f} / {int8['extractor_mb']:.1f}",
             ]
         )
@@ -263,14 +305,16 @@ belt (bank, threshold and evaluation as in the anomaly report).
 ## Inference latency per part (ms)
 
 "extract" is preprocessing and backbone, "score" is the nearest-neighbour search and map.
-Each row is {config.variant_parts} parts after {config.warmup} warm-up parts.
+Each row is {config.variant_parts} parts after {config.warmup} warm-up parts, measured in
+{ROUNDS} rounds in which all rows take turns.
 
 {_latency_table(rows)}
 
 ## INT8 against FP32
 
-INT8 applies to the extractor only. Bank and threshold are rebuilt for it. A speed-up
-below 1 means that INT8 is slower.
+INT8 applies to the extractor only. Bank and threshold are rebuilt for it. Each precision is
+shown with the thread count that suits it best. In brackets: lowest and highest median of the
+{ROUNDS} timing rounds. A speed-up below 1 means that INT8 is slower.
 
 {_precision_table(rows)}
 
@@ -298,7 +342,10 @@ its worker thread. The simulator renders its frames on the same CPU.
 - NFR-03, every part gets a result and none is UNINSPECTED: {_verdict(complete)}.
 - Design target NFR-02, trigger to published result p95 at most 150 ms, without the PLC
   write: {_verdict(decision <= 150)} ({decision:.1f} ms).
-- Verdicts against ground truth: {live["confusion"]}.
+- Verdicts against ground truth: {live["confusion"]}. These parts show
+  {live["distinct_images"]["good"]} different good and {live["distinct_images"]["defective"]}
+  different defective parts from the evaluation half, so this line tests the system. The
+  accuracy is in the table above.
 
 {_stage_table(live["latency_ms"])}
 """

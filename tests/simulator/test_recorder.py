@@ -4,12 +4,15 @@ from pathlib import Path
 from lineguard.config import (
     BeltConfig,
     CameraConfig,
+    DefectConfig,
     DriftConfig,
     PartSourceConfig,
     SimulatorConfig,
 )
+from lineguard.data import scan_category
+from lineguard.data.splits import calibration_evaluation_splits
 from lineguard.simulator.dataset import write_synthetic_category
-from lineguard.simulator.recorder import write_run
+from lineguard.simulator.recorder import build_provider, write_run
 
 
 def tiny(seed: int = 0) -> SimulatorConfig:
@@ -60,6 +63,20 @@ def test_video_is_written_when_codec_is_available(tmp_path: Path) -> None:
     if summary.video_path is not None:
         assert summary.video_path.exists()
         assert summary.video_path.stat().st_size > 0
+
+
+def test_belt_shows_only_images_that_did_not_set_the_threshold(tmp_path: Path) -> None:
+    write_synthetic_category(tmp_path, n_train=1, n_test_good=6, n_test_per_defect=4, size=64)
+    tests = [s for s in scan_category(tmp_path, "synthetic_disc") if s.split == "test"]
+    calibration, evaluation = calibration_evaluation_splits(
+        [s.defect_type for s in tests], repeats=1, seed=7
+    )[0]
+    parts = PartSourceConfig(kind="dataset", root=tmp_path, split_seed=7)
+    config = SimulatorConfig(parts=parts, defects=DefectConfig(rate=0.5))
+    provider = build_provider(config)
+    shown = {provider.get(k).source for k in range(200)}
+    assert shown == {str(tests[i].image_path) for i in evaluation}
+    assert not shown & {str(tests[i].image_path) for i in calibration}
 
 
 def test_dataset_parts_ride_on_the_belt(tmp_path: Path) -> None:

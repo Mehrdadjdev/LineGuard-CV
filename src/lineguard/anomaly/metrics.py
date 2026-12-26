@@ -1,9 +1,10 @@
-"""Metrics for rare-defect problems, with bootstrap intervals for small test sets."""
+"""Metrics for rare-defect problems, with intervals for small test sets."""
 
 from collections.abc import Callable
 
 import numpy as np
 from numpy.typing import ArrayLike
+from scipy.stats import beta
 from sklearn.metrics import roc_auc_score, roc_curve
 
 
@@ -29,6 +30,20 @@ def threshold_metrics(labels: ArrayLike, scores: ArrayLike, threshold: float) ->
         "false_reject_rate": fp / max(1, int((~truth).sum())),
         "f1": 2 * tp / max(1, 2 * tp + fp + fn),
     }
+
+
+def exact_interval(count: int, total: int, level: float = 0.95) -> tuple[float, float]:
+    """Clopper-Pearson interval of a rate.
+
+    A bootstrap gives an interval of zero width when all parts or none are rejected, which
+    is the usual case here.
+    """
+    if total == 0:
+        return 0.0, 1.0
+    tail = (1.0 - level) / 2
+    low = 0.0 if count == 0 else float(beta.ppf(tail, count, total - count + 1))
+    high = 1.0 if count == total else float(beta.ppf(1 - tail, count + 1, total - count))
+    return low, high
 
 
 def bootstrap_interval(
