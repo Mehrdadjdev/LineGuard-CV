@@ -1,0 +1,22 @@
+# The reference line with a camera of twice the resolution (decision D-036).
+# Field of view, belt speed in m/s and timing are those of line.default.yaml, so every length
+# in pixels doubles. Values not listed here are the defaults. A test keeps the files in step.
+# A bundle must be built for this line: lineguard build --config configs/line.camera2x.yaml ...
+simulator:
+  camera:
+    width: 2560
+    height: 1440
+  belt:
+    speed_px_s: 960.0
+    pitch_px: 960.0
+    carrier_size_px: 576
+    carrier_frame_px: 16
+    lane_y_px: 720.0
+    pos_jitter_px: 8.0
+
+vision:
+  detector:
+    carrier_size_px: 576.0
+  trigger_x_px: 1280.0
+  crop:
+    size_px: 512

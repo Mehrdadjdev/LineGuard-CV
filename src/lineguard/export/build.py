@@ -15,6 +15,7 @@ from lineguard.anomaly.evaluate import build_bank, detect_data_source
 from lineguard.anomaly.extractor import create_extractor
 from lineguard.anomaly.inline import capture_crops
 from lineguard.anomaly.metrics import auroc, threshold_metrics
+from lineguard.config import load_config
 from lineguard.data import scan_category
 from lineguard.data.splits import bank_validation_split, calibration_evaluation_splits
 from lineguard.export.onnx_export import export_extractor, export_scorer
@@ -50,6 +51,7 @@ class BuildConfig:
     pretrained: bool = True
     input_size: int = 224
     max_bank: int | None = None
+    line: Path | None = None  # configuration of the line, default: the reference line
 
     @property
     def calibration_target(self) -> float:
@@ -63,6 +65,7 @@ class BuildConfig:
             f"--calibration {self.calibration_mode} --seed {self.seed}"
             + ("" if self.input_size == 224 else f" --input-size {self.input_size}")
             + ("" if self.max_bank is None else f" --max-bank {self.max_bank}")
+            + ("" if self.line is None else f" --config {self.line}")
             + ("" if self.pretrained else " --random-weights")
         )
 
@@ -90,7 +93,8 @@ def build_line_bundle(config: BuildConfig, crops: list[NDArray[np.uint8]] | None
     tests = [s for s in samples if s.split == "test"]
     labels = np.array([s.label for s in tests])
     if crops is None:
-        crops = capture_crops(train + tests, seed=config.seed)
+        line = None if config.line is None else load_config(config.line)
+        crops = capture_crops(train + tests, line, config.seed)
     bank_index, validation_index = bank_validation_split(len(train), config.seed)
     bank_crops = [crops[i] for i in bank_index]
 
@@ -144,6 +148,7 @@ def build_line_bundle(config: BuildConfig, crops: list[NDArray[np.uint8]] | None
             coreset_ratio=config.ratio,
             bank_size=len(bank),
             preprocess=spec_to_dict(spec),
+            crop_px=crops[0].shape[0],
             threshold=threshold,
             calibration_mode=config.calibration_mode,
             calibration_target=config.calibration_target,

@@ -10,7 +10,7 @@ from numpy.typing import NDArray
 from lineguard.anomaly.evaluate import detect_data_source
 from lineguard.anomaly.inline import capture_crops
 from lineguard.anomaly.metrics import auroc, threshold_metrics
-from lineguard.config import DriftConfig, LineConfig
+from lineguard.config import DriftConfig, LineConfig, SimulatorConfig
 from lineguard.data import Sample, scan_category
 from lineguard.data.splits import bank_validation_split, calibration_evaluation_splits
 from lineguard.reporting import markdown_table, write_report
@@ -57,8 +57,8 @@ def _observe(
 ) -> _Level:
     """Send the parts down the belt. The drift acts before the sensor noise, as in a camera."""
     drift = DriftConfig(ramp_s=1e-6, brightness_gain_end=gain, blur_sigma_end=blur)
-    simulator = LineConfig().simulator.model_copy(update={"drift": drift})
-    crops = capture_crops(data.samples, simulator, seed)
+    line = LineConfig(simulator=SimulatorConfig(drift=drift))
+    crops = capture_crops(data.samples, line, seed)
     quality = [image_quality(crop) for crop in crops]
     return _Level(
         scores=np.array([inspector.infer(crop).score for crop in crops]),

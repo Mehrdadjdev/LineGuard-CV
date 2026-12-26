@@ -5,7 +5,7 @@ from collections.abc import Sequence
 import numpy as np
 from numpy.typing import NDArray
 
-from lineguard.config import LineConfig, SimulatorConfig
+from lineguard.config import LineConfig
 from lineguard.data import Sample, load_image
 from lineguard.detection import ClassicalDetector
 from lineguard.parallel import worker_pool
@@ -36,12 +36,11 @@ class _ListProvider:
 
 
 def _capture_chunk(
-    samples: Sequence[Sample], simulator: SimulatorConfig, seed: int
+    samples: Sequence[Sample], line: LineConfig, seed: int
 ) -> list[NDArray[np.uint8]]:
-    vision = LineConfig().vision
-    belt = simulator.belt
+    vision, belt = line.vision, line.simulator.belt
     travel = vision.trigger_x_px + belt.carrier_size_px / 2 + (len(samples) - 1) * belt.pitch_px
-    config = simulator.model_copy(
+    config = line.simulator.model_copy(
         update={"seed": seed, "duration_s": travel / belt.speed_px_s + 0.3}
     )
     provider = _ListProvider(samples, belt.carrier_size_px - 2 * belt.carrier_frame_px)
@@ -58,18 +57,17 @@ def _capture_chunk(
 
 def capture_crops(
     samples: Sequence[Sample],
-    simulator: SimulatorConfig | None = None,
+    line: LineConfig | None = None,
     seed: int = 0,
     workers: int = 4,
 ) -> list[NDArray[np.uint8]]:
-    """One 256 x 256 crop per sample, in order, through simulator, tracker and cropper."""
-    simulator = simulator or LineConfig().simulator
+    """One crop per sample, in order, through simulator, tracker and cropper of ``line``."""
+    line = line or LineConfig()
     chunks = [samples[i : i + _CHUNK] for i in range(0, len(samples), _CHUNK)]
     if len(chunks) <= 1:
-        return [crop for chunk in chunks for crop in _capture_chunk(chunk, simulator, seed)]
+        return [crop for chunk in chunks for crop in _capture_chunk(chunk, line, seed)]
     with worker_pool(min(workers, len(chunks))) as pool:
         futures = [
-            pool.submit(_capture_chunk, chunk, simulator, seed + k)
-            for k, chunk in enumerate(chunks)
+            pool.submit(_capture_chunk, chunk, line, seed + k) for k, chunk in enumerate(chunks)
         ]
         return [crop for future in futures for crop in future.result()]

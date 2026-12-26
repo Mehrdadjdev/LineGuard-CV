@@ -207,3 +207,27 @@ Result: on `screw` a larger input improves the ranking for both backbones and bo
 sources. On belt crops the false-reject rate stays high at every size; the original images do
 better at 320 and 384, which points to the camera resolution as the next limit. On `metal_nut` there is no clear effect. The default stays 224.
 WideResNet-50-2 above 224 exceeds the 150 ms of NFR-02 on the reference laptop.
+
+## D-036 — Camera resolution as a property of the line
+Date: 2026-12-26 · Milestone: M9 · Replaces: none
+
+Context: the input size study (D-035) suggested the camera resolution as the next limit on
+`screw`, because the original images did better than crops with 256 pixels per part. That
+comparison changes more than the resolution, so it does not prove it.
+Decision:
+- `scale_camera` and `configs/line.camera2x.yaml` describe the same line with more pixels:
+  every length in pixels grows, belt speed in m/s, timing and field of view stay.
+- `lineguard build --config LINE` builds the bundle for that line. The bundle stores the side of
+  its part images, and a line that cuts out another size refuses it. The default of 256 is
+  not stored, so the hashes of existing bundles do not change.
+- `lineguard camera-study` compares 256, 384 and 512 pixels per part with the backbones, input
+  sizes, splits and seed of D-035.
+- Rule, written before the full study: more pixels count as better only where the paired
+  interval of the AUROC or of the false-positive rate at 95% recall, on the same parts,
+  excludes zero. The reference line changes only if that holds for both backbones.
+  A result without clear differences is reported as such.
+- Up to twice the resolution. At three times, rendering a frame alone takes 25 to 28 ms of
+  the 33 ms between frames, so a live run would measure the simulator.
+Known before the study: a trial with ResNet-18 on the same images gave no clear difference.
+Limits: noise per pixel stays equal and there is no motion blur, both in favour of the better
+camera.

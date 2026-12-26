@@ -13,6 +13,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from lineguard.config import SimulatorConfig
+from lineguard.data import resize_square
 from lineguard.simulator.disturbance import apply_disturbance, drift_level
 from lineguard.simulator.parts import PartSample
 from lineguard.simulator.providers import PartProvider
@@ -164,8 +165,7 @@ class ConveyorSimulator:
             inner = belt.carrier_size_px - 2 * belt.carrier_frame_px
             image = sample.image
             if image.shape[:2] != (inner, inner):
-                resized = cv2.resize(image, (inner, inner), interpolation=cv2.INTER_AREA)
-                image = resized.astype(np.uint8)
+                image = resize_square(image, inner)
             tile = np.full(
                 (belt.carrier_size_px, belt.carrier_size_px, 3), _CARRIER_FRAME_GRAY, np.uint8
             )

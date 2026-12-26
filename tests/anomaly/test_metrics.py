@@ -6,6 +6,7 @@ from lineguard.anomaly.metrics import (
     bootstrap_interval,
     exact_interval,
     fpr_at_recall,
+    paired_difference_interval,
     threshold_metrics,
 )
 
@@ -41,6 +42,18 @@ def test_bootstrap_is_seeded_and_brackets_the_estimate() -> None:
 def test_bootstrap_of_a_perfect_result_has_no_width() -> None:
     labels = np.repeat([0, 1], 10)
     assert bootstrap_interval(auroc, labels, labels * 1.0, n_resamples=50, seed=0) == (1.0, 1.0)
+
+
+def test_paired_difference_ignores_what_both_models_find_hard() -> None:
+    rng = np.random.default_rng(0)
+    labels = np.repeat([0, 1], 60)
+    reference = rng.normal(size=120) + labels
+    better = reference + 0.3 * labels
+    low, high = paired_difference_interval(auroc, labels, better, reference, 300, seed=0)
+    assert 0 < low < auroc(labels, better) - auroc(labels, reference) < high
+    own = [bootstrap_interval(auroc, labels, s, 300, seed=0) for s in (better, reference)]
+    assert own[0][0] < own[1][1]  # the separate intervals overlap
+    assert paired_difference_interval(auroc, labels, better, better, 50, seed=0) == (0.0, 0.0)
 
 
 def test_exact_interval_known_values() -> None:

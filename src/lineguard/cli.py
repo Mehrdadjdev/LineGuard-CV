@@ -97,6 +97,7 @@ def _build(args: argparse.Namespace) -> int:
             pretrained=not args.random_weights,
             input_size=args.input_size,
             max_bank=args.max_bank,
+            line=args.config,
         )
     )
     metrics = ", ".join(f"{k} {v:.3f}" for k, v in bundle.meta.evaluation.items())
@@ -205,6 +206,24 @@ def _input_size(args: argparse.Namespace) -> int:
     return 0
 
 
+def _camera_study(args: argparse.Namespace) -> int:
+    from lineguard.export.camera import CameraStudyConfig, run_camera_study
+
+    config = CameraStudyConfig(
+        root=args.data,
+        category=args.category,
+        backbones=tuple(args.backbones),
+        sizes=tuple(args.sizes),
+        max_bank=args.max_bank,
+        seed=args.seed,
+        scales=tuple(args.scales),
+        live_parts=args.live_parts,
+    )
+    path = run_camera_study(config, args.out)
+    print(path.with_suffix(".md").read_text(encoding="utf-8"))
+    return 0
+
+
 def _station_report(args: argparse.Namespace) -> int:
     from lineguard.export.station_report import run_station_report
 
@@ -303,6 +322,7 @@ def build_parser() -> argparse.ArgumentParser:
     build.add_argument("--seed", type=int, default=0)
     build.add_argument("--input-size", type=int, default=224, help="multiple of 32")
     build.add_argument("--max-bank", type=int, help="upper limit of memory bank entries")
+    build.add_argument("--config", type=Path, help="line the bundle is for, default: reference")
     build.add_argument("--random-weights", action="store_true", help="no download; for tests only")
     build.set_defaults(handler=_build)
 
@@ -378,6 +398,22 @@ def build_parser() -> argparse.ArgumentParser:
     size.add_argument("--out", type=Path, default=Path("docs/reports"))
     size.set_defaults(handler=_input_size)
 
+    camera = commands.add_parser(
+        "camera-study", help="accuracy by pixels per part, live run; needs an idle machine"
+    )
+    camera.add_argument("--data", type=Path, required=True, help="dataset root directory")
+    camera.add_argument("--category", required=True)
+    camera.add_argument("--backbones", nargs="+", default=["resnet18", "wide_resnet50_2"])
+    camera.add_argument("--sizes", nargs="+", type=int, default=[224, 320, 384])
+    camera.add_argument(
+        "--scales", nargs="+", type=float, default=[1.0, 1.5, 2.0], help="first is the reference"
+    )
+    camera.add_argument("--max-bank", type=int, default=20_000)
+    camera.add_argument("--live-parts", type=int, default=120)
+    camera.add_argument("--seed", type=int, default=0)
+    camera.add_argument("--out", type=Path, default=Path("docs/reports"))
+    camera.set_defaults(handler=_camera_study)
+
     bench = commands.add_parser("bench", help="measure latency; needs an otherwise idle machine")
     bench.add_argument("--data", type=Path, required=True, help="dataset root directory")
     bench.add_argument("--category", required=True)
@@ -391,6 +427,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    from lineguard.runtime import BundleError
+
     parser = build_parser()
     args = parser.parse_args(argv)
     if args.command is None:
@@ -398,6 +436,6 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 2
     try:
         return int(args.handler(args))
-    except (FileNotFoundError, FileExistsError, ValidationError) as exc:
+    except (FileNotFoundError, FileExistsError, ValidationError, BundleError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1

@@ -8,7 +8,7 @@ import cv2
 import numpy as np
 from numpy.typing import NDArray
 
-from lineguard.data import Sample, load_image
+from lineguard.data import Sample, load_image, resize_square
 from lineguard.simulator.parts import DEFECT_TYPES, PartSample, render_part
 
 # Keeps parts on the belt disjoint from the images written by write_synthetic_category.
@@ -16,8 +16,8 @@ _STREAM_OFFSET = 500_000_000
 _SEED_STRIDE = 1_000_000
 
 
-def _resize(image: NDArray[np.uint8], size: int, interpolation: int) -> NDArray[np.uint8]:
-    return cv2.resize(image, (size, size), interpolation=interpolation).astype(np.uint8)
+def _resize_mask(mask: NDArray[np.uint8], size: int) -> NDArray[np.uint8]:
+    return cv2.resize(mask, (size, size), interpolation=cv2.INTER_NEAREST).astype(np.uint8)
 
 
 class PartProvider(Protocol):
@@ -54,8 +54,8 @@ class SyntheticPartProvider:
         )
         return replace(
             part,
-            image=_resize(part.image, self._size, cv2.INTER_AREA),
-            mask=_resize(part.mask, self._size, cv2.INTER_NEAREST),
+            image=resize_square(part.image, self._size),
+            mask=_resize_mask(part.mask, self._size),
         )
 
 
@@ -97,6 +97,6 @@ class DatasetPartProvider:
             raw = cv2.imread(str(sample.mask_path), cv2.IMREAD_GRAYSCALE)
             if raw is None:
                 raise ValueError(f"cannot read mask: {sample.mask_path}")
-            resized = _resize(raw.astype(np.uint8), self._size, cv2.INTER_NEAREST)
+            resized = _resize_mask(raw.astype(np.uint8), self._size)
             mask = np.where(resized > 0, 255, 0).astype(np.uint8)
         return PartSample(image, mask, sample.defect_type, str(sample.image_path))

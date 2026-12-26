@@ -12,8 +12,10 @@ torch = pytest.importorskip("torch")
 from lineguard.anomaly.evaluate import build_bank  # noqa: E402
 from lineguard.anomaly.extractor import create_extractor, extract  # noqa: E402
 from lineguard.anomaly.scorer import Scorer, score  # noqa: E402
+from lineguard.config import LineConfig, load_config  # noqa: E402
 from lineguard.export.build import BuildConfig, build_line_bundle  # noqa: E402
 from lineguard.export.onnx_export import export_extractor, export_scorer  # noqa: E402
+from lineguard.pipeline import run_line  # noqa: E402
 from lineguard.runtime import BundleError, BundleInspector, load_bundle, overlay  # noqa: E402
 from lineguard.runtime.preprocess import PreprocessSpec, preprocess  # noqa: E402
 from lineguard.runtime.session import open_session  # noqa: E402
@@ -94,6 +96,31 @@ def test_changed_threshold_changes_the_hash(bundles: dict[str, Path], tmp_path: 
     meta["threshold"] += 0.5
     (copy / "bundle.json").write_text(json.dumps(meta))
     assert load_bundle(copy).bundle_hash != before
+
+
+def test_bundle_remembers_the_pixels_per_part(
+    dataset: Path, bundles: dict[str, Path], tmp_path: Path
+) -> None:
+    stored = json.loads((bundles["fp32"] / "bundle.json").read_text())
+    assert "crop_px" not in stored  # so the hashes of older bundles stay as they are
+    assert load_bundle(bundles["fp32"]).meta.crop_px == 256
+    config = BuildConfig(
+        dataset, "synthetic_disc", tmp_path / "b", ratio=0.02, pretrained=False,
+        line=Path("configs/line.camera2x.yaml"),
+    )  # fmt: skip
+    bundle = build_line_bundle(config)
+    assert bundle.meta.crop_px == 512
+    assert "--config configs/line.camera2x.yaml" in bundle.meta.command
+    assert load_bundle(tmp_path / "b").bundle_hash == bundle.bundle_hash
+    line = load_config(Path("configs/line.camera2x.yaml"))
+    short = line.model_copy(
+        update={"simulator": line.simulator.model_copy(update={"duration_s": 2.0})}
+    )
+    assert sorted(run_line(short, tmp_path / "b").verdicts) == [0]
+    with pytest.raises(BundleError, match="512 x 512"):
+        run_line(LineConfig(), tmp_path / "b")
+    with pytest.raises(BundleError, match="256 x 256"):
+        run_line(line, bundles["fp32"])
 
 
 def test_missing_bundle_and_file(bundles: dict[str, Path], tmp_path: Path) -> None:

@@ -52,7 +52,7 @@ class InputSizeConfig:
         )
 
 
-def _build_and_score(
+def build_and_score(
     config: InputSizeConfig, backbone: str, size: int, belt_crops: Path | None, out: Path
 ) -> tuple[int, NDArray[np.float32]]:
     """Build one bundle and score the test images with it. Returns bank size and scores."""
@@ -80,6 +80,31 @@ def _build_and_score(
     inspector = BundleInspector(bundle, config.threads)
     scores = [inspector.infer(image).score for image in images[len(train) :]]
     return bundle.meta.bank_size, np.array(scores, np.float32)
+
+
+def judge(
+    config: InputSizeConfig,
+    labels: NDArray[np.int64],
+    defect_types: Sequence[str],
+    scores: NDArray[np.float32],
+) -> dict[str, Any]:
+    """Every figure of one bundle that follows from its scores of the test images."""
+    return {
+        "image_auroc": auroc(labels, scores),
+        "image_auroc_ci95": bootstrap_interval(
+            auroc, labels, scores, config.n_resamples, config.seed
+        ),
+        "fpr_at_95_recall": fpr_at_recall(labels, scores, 0.95),
+        "deployed": deployed_metrics(
+            labels,
+            defect_types,
+            scores,
+            repeats=config.repeats,
+            seed=config.seed,
+            n_resamples=config.n_resamples,
+        ),
+        "scores": [round(float(s), 5) for s in scores],
+    }
 
 
 def choose_size(
@@ -124,7 +149,7 @@ def run_input_size_study(config: InputSizeConfig, out_dir: Path) -> Path:
         with worker_pool(2) as pool:
             jobs = [
                 pool.submit(
-                    _build_and_score,
+                    build_and_score,
                     config,
                     backbone,
                     size,
@@ -142,21 +167,8 @@ def run_input_size_study(config: InputSizeConfig, out_dir: Path) -> Path:
                         "images": images,
                         "input_size": size,
                         "bank_size": bank_size,
-                        "image_auroc": auroc(labels, scores),
-                        "image_auroc_ci95": bootstrap_interval(
-                            auroc, labels, scores, config.n_resamples, config.seed
-                        ),
-                        "fpr_at_95_recall": fpr_at_recall(labels, scores, 0.95),
-                        "deployed": deployed_metrics(
-                            labels,
-                            defect_types,
-                            scores,
-                            repeats=config.repeats,
-                            seed=config.seed,
-                            n_resamples=config.n_resamples,
-                        ),
-                        "scores": [round(float(s), 5) for s in scores],
                     }
+                    | judge(config, labels, defect_types, scores)
                 )
         # Timing needs the machine for itself, so it starts after the pool has ended.
         belt = [row for row in rows if row["images"] == "belt"]
@@ -197,25 +209,30 @@ def run_input_size_study(config: InputSizeConfig, out_dir: Path) -> Path:
     )
 
 
-def _accuracy_table(rows: list[dict[str, Any]]) -> str:
-    header = ["backbone", "input", "bank", "image AUROC", "95% interval", "FPR at 95% recall"]
-    header += ["recall (range)", "false-reject rate (range)"]
+ACCURACY_HEADER = ["image AUROC", "95% interval", "FPR at 95% recall"]
+ACCURACY_HEADER += ["recall (range)", "false-reject rate (range)"]
 
-    def mean_and_range(row: dict[str, Any], key: str) -> str:
+
+def accuracy_cells(row: dict[str, Any]) -> list[Any]:
+    """Table cells under ``ACCURACY_HEADER``."""
+
+    def mean_and_range(key: str) -> str:
         values = [run[key] for run in row["deployed"]["repetitions"]]
         return f"{row['deployed'][key]:.3f} ({min(values):.3f} to {max(values):.3f})"
 
-    body = []
-    for r in rows:
-        low, high = r["image_auroc_ci95"]
-        body.append(
-            [
-                *(r["backbone"], r["input_size"], r["bank_size"], r["image_auroc"]),
-                *(f"[{low:.3f}, {high:.3f}]", r["fpr_at_95_recall"]),
-                *(mean_and_range(r, "recall"), mean_and_range(r, "false_reject_rate")),
-            ]
-        )
-    return markdown_table(header, body)
+    low, high = row["image_auroc_ci95"]
+    return [
+        *(row["image_auroc"], f"[{low:.3f}, {high:.3f}]", row["fpr_at_95_recall"]),
+        *(mean_and_range("recall"), mean_and_range("false_reject_rate")),
+    ]
+
+
+def _accuracy_table(rows: list[dict[str, Any]]) -> str:
+    header = ["backbone", "input", "bank", *ACCURACY_HEADER]
+    return markdown_table(
+        header,
+        [[r["backbone"], r["input_size"], r["bank_size"], *accuracy_cells(r)] for r in rows],
+    )
 
 
 def _selection_table(selection: list[dict[str, Any]]) -> str:

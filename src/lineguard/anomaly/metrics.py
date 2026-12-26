@@ -3,7 +3,7 @@
 from collections.abc import Callable
 
 import numpy as np
-from numpy.typing import ArrayLike
+from numpy.typing import ArrayLike, NDArray
 from scipy.stats import beta
 from sklearn.metrics import roc_auc_score, roc_curve
 
@@ -46,6 +46,25 @@ def exact_interval(count: int, total: int, level: float = 0.95) -> tuple[float, 
     return low, high
 
 
+def _stratified_bootstrap(
+    metric: Callable[[NDArray[np.intp]], float],
+    labels: np.ndarray,
+    n_resamples: int,
+    seed: int,
+    level: float,
+) -> tuple[float, float]:
+    """Percentile interval of ``metric(index)``, good and defective parts drawn separately."""
+    groups = [np.flatnonzero(labels == c) for c in (0, 1)]
+    rng = np.random.default_rng(seed)
+    results = []
+    for _ in range(n_resamples):
+        index = np.concatenate([rng.choice(g, size=len(g), replace=True) for g in groups])
+        results.append(metric(index))
+    tail = (1.0 - level) / 2
+    low, high = np.quantile(results, [tail, 1.0 - tail])
+    return float(low), float(high)
+
+
 def bootstrap_interval(
     metric: Callable[[np.ndarray, np.ndarray], float],
     labels: ArrayLike,
@@ -56,12 +75,26 @@ def bootstrap_interval(
 ) -> tuple[float, float]:
     """Percentile interval from resampling good and defective parts separately."""
     truth, values = np.asarray(labels), np.asarray(scores)
-    groups = [np.flatnonzero(truth == c) for c in (0, 1)]
-    rng = np.random.default_rng(seed)
-    results = []
-    for _ in range(n_resamples):
-        index = np.concatenate([rng.choice(g, size=len(g), replace=True) for g in groups])
-        results.append(metric(truth[index], values[index]))
-    tail = (1.0 - level) / 2
-    low, high = np.quantile(results, [tail, 1.0 - tail])
-    return float(low), float(high)
+    return _stratified_bootstrap(
+        lambda i: metric(truth[i], values[i]), truth, n_resamples, seed, level
+    )
+
+
+def paired_difference_interval(
+    metric: Callable[[np.ndarray, np.ndarray], float],
+    labels: ArrayLike,
+    scores: ArrayLike,
+    reference: ArrayLike,
+    n_resamples: int = 1000,
+    seed: int = 0,
+    level: float = 0.95,
+) -> tuple[float, float]:
+    """Interval of ``metric(scores) - metric(reference)`` for two models on the same parts.
+
+    Both see the same resampled parts. Parts that are hard for both then cancel out, which
+    two separate intervals cannot show.
+    """
+    truth, a, b = np.asarray(labels), np.asarray(scores), np.asarray(reference)
+    return _stratified_bootstrap(
+        lambda i: metric(truth[i], a[i]) - metric(truth[i], b[i]), truth, n_resamples, seed, level
+    )

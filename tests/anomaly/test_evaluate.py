@@ -1,6 +1,7 @@
 import json
 from pathlib import Path
 
+import cv2
 import numpy as np
 import pytest
 
@@ -13,6 +14,7 @@ from lineguard.anomaly.evaluate import (  # noqa: E402
     run_evaluation,
 )
 from lineguard.anomaly.inline import capture_crops  # noqa: E402
+from lineguard.config import LineConfig, scale_camera  # noqa: E402
 from lineguard.data import load_image, scan_category  # noqa: E402
 from lineguard.simulator import write_synthetic_category  # noqa: E402
 
@@ -44,6 +46,16 @@ def test_in_line_crops_match_their_source_images(root: Path) -> None:
         own = np.abs(crop - original).mean()
         assert own < 8
         assert all(own < np.abs(crop - other).mean() for other in others)
+
+
+def test_a_better_camera_gives_larger_crops_of_the_same_parts(root: Path) -> None:
+    samples = scan_category(root, "synthetic_disc")[:2]
+    normal = capture_crops(samples)
+    large = capture_crops(samples, scale_camera(LineConfig(), 2.0))
+    for small, big in zip(normal, large, strict=True):
+        assert big.shape == (512, 512, 3)
+        reduced = cv2.resize(big, (256, 256), interpolation=cv2.INTER_AREA)
+        assert np.abs(reduced.astype(int) - small.astype(int)).mean() < 4
 
 
 def test_evaluation_writes_a_complete_report(root: Path, tmp_path: Path) -> None:

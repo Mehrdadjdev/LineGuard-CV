@@ -69,11 +69,16 @@ def summarize(samples: Sequence[Sample]) -> dict[str, int]:
     return dict(Counter(f"{s.split}/{s.defect_type}" for s in samples))
 
 
+def resize_square(image: NDArray[np.uint8], size: int) -> NDArray[np.uint8]:
+    """Area averaging for reduction; for enlargement it would repeat pixels in blocks."""
+    method = cv2.INTER_LINEAR if max(image.shape[:2]) < size else cv2.INTER_AREA
+    return cv2.resize(image, (size, size), interpolation=method).astype(np.uint8)
+
+
 def load_image(path: Path, size: int | None = None) -> NDArray[np.uint8]:
     """Read an image as BGR uint8, optionally resized to ``size x size``."""
     image = cv2.imread(str(path), cv2.IMREAD_COLOR)
     if image is None:
         raise ValueError(f"cannot read image: {path}")
-    if size is not None:
-        image = cv2.resize(image, (size, size), interpolation=cv2.INTER_AREA)
-    return image.astype(np.uint8)
+    pixels = image.astype(np.uint8)
+    return pixels if size is None else resize_square(pixels, size)

@@ -15,7 +15,6 @@ from lineguard.config import (
     MonitoringConfig,
     PartSourceConfig,
     PlcConfig,
-    SimulatorConfig,
 )
 from lineguard.monitoring import Level
 from lineguard.parallel import worker_pool
@@ -49,7 +48,8 @@ def _duration(config: LineConfig, parts: int) -> float:
     return travel / belt.speed_px_s + 0.3
 
 
-def _config(bundle: Bundle, root: Path, audit: Path, **simulator: Any) -> LineConfig:
+def _config(bundle: Bundle, root: Path, audit: Path, line: LineConfig | None = None) -> LineConfig:
+    line = line or LineConfig()
     synthetic = bundle.meta.data_source == "synthetic"
     source = PartSourceConfig(
         kind="synthetic" if synthetic else "dataset",
@@ -57,8 +57,11 @@ def _config(bundle: Bundle, root: Path, audit: Path, **simulator: Any) -> LineCo
         category=bundle.meta.category,
         split_seed=bundle.meta.seed,
     )
-    return LineConfig(
-        simulator=SimulatorConfig(parts=source, **simulator), audit=AuditConfig(root=audit)
+    return line.model_copy(
+        update={
+            "simulator": line.simulator.model_copy(update={"parts": source}),
+            "audit": AuditConfig(root=audit),
+        }
     )
 
 
@@ -111,9 +114,15 @@ def run_drift(scenario: DriftScenario, bundle_path: Path, root: Path) -> dict[st
     return {"scenario": scenario.__dict__, "windows": windows, "events": events}
 
 
-def run_live(bundle_path: Path, root: Path, parts: int, url: str | None = None) -> dict[str, Any]:
+def run_live(
+    bundle_path: Path,
+    root: Path,
+    parts: int,
+    url: str | None = None,
+    line: LineConfig | None = None,
+) -> dict[str, Any]:
     with tempfile.TemporaryDirectory() as folder:
-        config = _config(load_bundle(bundle_path), root, Path(folder))
+        config = _config(load_bundle(bundle_path), root, Path(folder), line)
         simulator = config.simulator.model_copy(update={"duration_s": _duration(config, parts)})
         plc = PlcConfig(url=url) if url else config.plc
         config = config.model_copy(update={"simulator": simulator, "plc": plc})

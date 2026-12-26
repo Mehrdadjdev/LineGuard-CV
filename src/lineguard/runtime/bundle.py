@@ -13,6 +13,7 @@ from lineguard.runtime.preprocess import PreprocessSpec
 EXTRACTOR_FILE = "extractor.onnx"
 SCORER_FILE = "scorer.onnx"
 META_FILE = "bundle.json"
+_DEFAULT_CROP_PX = 256
 
 
 class BundleError(RuntimeError):
@@ -30,6 +31,9 @@ class BundleMeta(BaseModel):
     coreset_ratio: float
     bank_size: int
     preprocess: dict[str, Any]
+    crop_px: int = Field(
+        default=_DEFAULT_CROP_PX, description="side of the part images the bundle was built from"
+    )
     threshold: float
     calibration_mode: Literal["recall_target", "normal_quantile"]
     calibration_target: float
@@ -84,8 +88,17 @@ def _read_spec(stored: dict[str, Any]) -> PreprocessSpec:
     return spec
 
 
+def _meta_to_dict(meta: BundleMeta) -> dict[str, Any]:
+    """What is stored and hashed. The default crop size is left out: older bundles, whose
+    hashes are in audit records and reports, do not have the field."""
+    stored = meta.model_dump(mode="json")
+    if meta.crop_px == _DEFAULT_CROP_PX:
+        del stored["crop_px"]
+    return stored
+
+
 def write_meta(path: Path, meta: BundleMeta) -> None:
-    text = json.dumps(meta.model_dump(mode="json"), indent=2, sort_keys=True)
+    text = json.dumps(_meta_to_dict(meta), indent=2, sort_keys=True)
     (path / META_FILE).write_text(text + "\n", encoding="utf-8")
 
 
@@ -105,5 +118,5 @@ def load_bundle(path: Path) -> Bundle:
         if file_sha256(file) != expected:
             raise BundleError(f"{file} is not the graph this bundle was built with")
     _read_spec(meta.preprocess)
-    canonical = json.dumps(meta.model_dump(mode="json"), sort_keys=True, separators=(",", ":"))
+    canonical = json.dumps(_meta_to_dict(meta), sort_keys=True, separators=(",", ":"))
     return Bundle(path, meta, hashlib.sha256(canonical.encode()).hexdigest()[:12])
