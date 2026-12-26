@@ -4,6 +4,7 @@ import json
 import threading
 import time
 import urllib.request
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
@@ -26,7 +27,7 @@ from lineguard.config import (
 )
 from lineguard.detection import ClassicalDetector, Detection
 from lineguard.export.build import BuildConfig, build_line_bundle
-from lineguard.simulator import write_synthetic_category
+from lineguard.simulator import ConveyorSimulator, Frame, write_synthetic_category
 from lineguard.station import Station
 from tests.plc.helpers import eventually, fast_config, free_url
 
@@ -126,14 +127,29 @@ def test_missed_part_is_rejected_and_the_others_are_not_affected(
     assert all(report.gate[k] == (v == "OK") for k, v in report.run.verdicts.items())
 
 
-def test_plc_outage_is_audited_and_the_station_recovers(bundle: Path, tmp_path: Path) -> None:
+def test_plc_outage_is_audited_and_the_station_recovers(
+    bundle: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     # Production heartbeat and a short backoff limit: with the short timeouts of the other
     # tests, a busy machine needs too many attempts to connect again.
     plc_config = fast_config(heartbeat_period_s=0.2, heartbeat_timeout_s=1.0, reconnect_max_s=0.5)
-    line = config(tmp_path, 11, plc=plc_config)
+    line = config(tmp_path, 60, plc=plc_config)  # upper limit; the belt stops after recovery
     station = Station(line, bundle, "r", live=True, plc="mock")
-    plc = station.plc
-    assert plc is not None
+    plc, client = station.plc, station.client
+    assert plc is not None and client is not None
+    recovered = threading.Event()
+
+    class BeltUntilRecovery(ConveyorSimulator):
+        """How long the simulated PLC takes to start again depends on the machine."""
+
+        def __iter__(self) -> Iterator[Frame]:
+            for frame in super().__iter__():
+                yield frame
+                between_parts = 0.2 <= (frame.t_s - 1.65) % 1.0 <= 0.5
+                if recovered.is_set() and between_parts:
+                    return
+
+    monkeypatch.setattr("lineguard.pipeline.run.ConveyorSimulator", BeltUntilRecovery)
 
     def outage() -> None:
         eventually(lambda: station.pipeline.counters.get("parts", 0) >= 2, 15.0)
@@ -141,7 +157,10 @@ def test_plc_outage_is_audited_and_the_station_recovers(bundle: Path, tmp_path: 
         plc.stop()
         eventually(lambda: station.pipeline.counters.get("parts", 0) >= 4, 15.0)
         time.sleep(0.5)
+        before = client.counters["acknowledged"]
         plc.start()
+        eventually(lambda: client.counters["acknowledged"] >= before + 2, 45.0)
+        recovered.set()
 
     thread = threading.Thread(target=outage)
     thread.start()
@@ -151,11 +170,12 @@ def test_plc_outage_is_audited_and_the_station_recovers(bundle: Path, tmp_path: 
     lost = [k for k, r in records.items() if not r.delivered]
     assert {2, 3} <= set(lost)
     assert lost == list(range(min(lost), max(lost) + 1))  # the whole outage, nothing else
-    assert sorted(report.gate) == list(range(11))
+    parts = len(report.run.true_labels)
+    assert sorted(report.gate) == list(range(parts))
     assert not any(report.gate[k] for k in lost)
-    assert max(lost) < 10  # deliveries resumed
-    assert report.link["acknowledged"] == 11 - len(lost)
-    assert report.run.counters["parts"] == 11  # inspection never stopped
+    assert max(lost) < parts - 1  # deliveries resumed
+    assert report.link["acknowledged"] == parts - len(lost)
+    assert report.run.counters["parts"] == parts  # inspection never stopped
 
 
 def test_slow_detector_drops_frames_and_says_so(bundle: Path, tmp_path: Path) -> None:
