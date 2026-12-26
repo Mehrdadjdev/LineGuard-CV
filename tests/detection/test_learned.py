@@ -121,12 +121,15 @@ def test_onnx_matches_pytorch(trained: tuple[CenterNet, TrainConfig]) -> None:
 
 def test_comparison_report(trained: tuple[CenterNet, TrainConfig], tmp_path: Path) -> None:
     _, config = trained
-    path = run_comparison(config.out, 2, 0, tmp_path)
+    path = run_comparison([config.out], 2, 0, tmp_path)
     results = json.loads(path.read_text())["results"]
     assert set(results["scenarios"]) == {
         "nominal", "half drift", "full drift", "foreign objects",
     }  # fmt: skip
     assert results["scenarios"]["nominal"]["classical"]["recall"] == 1.0
+    assert set(results["latency_ms"]) == {"classical", "trained 320x192"}
+    with pytest.raises(ValueError, match="different input sizes"):
+        run_comparison([config.out, config.out], 1, 0, tmp_path)
 
 
 def test_model_and_description_must_match(trained: tuple[CenterNet, TrainConfig]) -> None:
@@ -145,4 +148,4 @@ def test_model_and_description_must_match(trained: tuple[CenterNet, TrainConfig]
         build_detector(DetectorConfig(kind="learned"))
     with pytest.raises(FileNotFoundError, match="detector-train"):
         build_detector(DetectorConfig(kind="learned", model=config.out / "none"))
-    assert replace(config, epochs=2).command.endswith("--epochs 2 --seed 0")
+    assert replace(config, epochs=2).command.endswith("--epochs 2 --input 320x192 --seed 0")

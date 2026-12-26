@@ -89,18 +89,20 @@ def score_detections(
     )
 
 
-def _detectors(model: Path, threads: int = 0) -> dict[str, Detector]:
-    trained = DetectorConfig(kind="learned", model=model)
-    return {
-        "classical": ClassicalDetector(DetectorConfig()),
-        "trained": LearnedDetector(trained, threads),
-    }
+def _detectors(models: Sequence[Path], threads: int = 0) -> dict[str, Detector]:
+    detectors: dict[str, Detector] = {"classical": ClassicalDetector(DetectorConfig())}
+    for model in models:
+        trained = LearnedDetector(DetectorConfig(kind="learned", model=model), threads)
+        detectors[f"trained {trained.meta.input_width}x{trained.meta.input_height}"] = trained
+    if len(detectors) != len(models) + 1:
+        raise ValueError("the trained detectors must have different input sizes")
+    return detectors
 
 
 def _run_scenario(
-    config: SceneConfig, model: Path, count: int, seed: int
+    config: SceneConfig, models: Sequence[Path], count: int, seed: int
 ) -> dict[str, DetectionScore]:
-    detectors = _detectors(model, threads=1)
+    detectors = _detectors(models, threads=1)
     results: dict[str, list[list[Detection]]] = {name: [] for name in detectors}
     truth = []
     for scene in scenes(seed, count, config):
@@ -121,10 +123,10 @@ def _latency(
     return percentiles(times[20:])
 
 
-def run_comparison(model: Path, count: int, seed: int, out_dir: Path) -> Path:
+def run_comparison(models: Sequence[Path], count: int, seed: int, out_dir: Path) -> Path:
     with ProcessPoolExecutor(max_workers=len(SCENARIOS)) as pool:
         jobs = {
-            name: pool.submit(_run_scenario, config, model, count, seed + _TEST_SEED_OFFSET)
+            name: pool.submit(_run_scenario, config, models, count, seed + _TEST_SEED_OFFSET)
             for name, config in SCENARIOS.items()
         }
         scores = {name: job.result() for name, job in jobs.items()}
@@ -142,7 +144,7 @@ def run_comparison(model: Path, count: int, seed: int, out_dir: Path) -> Path:
         for name, score in by_detector.items()
     ]
     images = [s.image for s in scenes(seed + _TEST_SEED_OFFSET, 32, SCENARIOS["nominal"])]
-    for name, detector in _detectors(model).items():  # timed alone, after the pool is done
+    for name, detector in _detectors(models).items():  # timed alone, after the pool is done
         results["latency_ms"][name] = _latency(detector, images, 300)
     latency = [[k, v["p50"], v["p95"], v["p99"]] for k, v in results["latency_ms"].items()]
     header = ["scenario", "detector", "carriers", "recall", "precision", "AP at IoU 0.5"]
@@ -152,12 +154,13 @@ def run_comparison(model: Path, count: int, seed: int, out_dir: Path) -> Path:
         "detector_comparison",
         title="Classical against trained carrier detector",
         data_source="synthetic",
-        command=f"lineguard detector-compare --model {model} --scenes {count} --seed {seed}",
+        command=f"lineguard detector-compare --model {' '.join(map(str, models))} "
+        f"--scenes {count} --seed {seed}",
         seed=seed,
         results=results,
         body=f"""
-{count} simulated scenes per scenario, none of them used for training. Both detectors see
-the same images. The trained detector learned from the same simulator, so these numbers
+{count} simulated scenes per scenario, none of them used for training. All detectors see
+the same images. The trained ones learned from the same simulator, so these numbers
 say nothing about a real camera.
 
 Drift means lighting gain 0.8 with blur up to sigma 1.5 (half) and gain 0.6 with blur up

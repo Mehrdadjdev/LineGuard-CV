@@ -1,6 +1,7 @@
 """Training of the carrier detector on simulated scenes, and its export to ONNX."""
 
 import hashlib
+import logging
 import warnings
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import asdict, dataclass
@@ -24,6 +25,7 @@ from lineguard.detection.learned import (
 )
 from lineguard.reporting import library_versions, markdown_table, write_report
 
+logger = logging.getLogger(__name__)
 _OPSET = 20
 _VALIDATION_START = 1_000_000  # scene numbers never used for training
 
@@ -37,8 +39,8 @@ class TrainConfig:
     epochs: int = 8
     batch_size: int = 16
     learning_rate: float = 5e-4
-    width: int = 640
-    height: int = 360
+    width: int = 320
+    height: int = 180
     device: str = "auto"
     pretrained: bool = True
     workers: int = 4
@@ -47,7 +49,7 @@ class TrainConfig:
     def command(self) -> str:
         return (
             f"lineguard detector-train --out {self.out} --scenes {self.train_scenes} "
-            f"--epochs {self.epochs} --seed {self.seed}"
+            f"--epochs {self.epochs} --input {self.width}x{self.height} --seed {self.seed}"
         )
 
 
@@ -155,6 +157,10 @@ def train_detector(config: TrainConfig) -> tuple[CenterNet, DetectorMeta]:
         history.append(
             {"epoch": epoch + 1, "train": running / len(train), "validation": validation_loss}
         )
+        logger.info(
+            "epoch %d of %d: training loss %.3f, validation loss %.3f",
+            *(epoch + 1, config.epochs, running / len(train), validation_loss),
+        )
         if validation_loss < best:
             best = validation_loss
             best_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
@@ -188,8 +194,8 @@ def write_training_report(config: TrainConfig, meta: DetectorMeta, out_dir: Path
     rows = [[int(r["epoch"]), r["train"], r["validation"]] for r in history]
     return write_report(
         out_dir,
-        "detector_training",
-        title="Training of the carrier detector",
+        f"detector_training_{config.width}x{config.height}",
+        title=f"Training of the carrier detector, input {config.width} x {config.height}",
         data_source="synthetic",
         command=config.command,
         seed=config.seed,
