@@ -1,0 +1,697 @@
+{
+  "command": "lineguard build --data data/synthetic --category synthetic_disc --out artifacts/bundles/synthetic --backbone resnet18 --ratio 0.1 --precision fp32 --calibration recall_target --seed 0 && lineguard station-report --bundle artifacts/bundles/synthetic --data data/synthetic",
+  "data_source": "synthetic",
+  "hardware": {
+    "cpu": "Apple M5",
+    "machine": "arm64",
+    "system": "Darwin"
+  },
+  "results": {
+    "bundle": "lineguard build --data data/synthetic --category synthetic_disc --out artifacts/bundles/synthetic --backbone resnet18 --ratio 0.1 --precision fp32 --calibration recall_target --seed 0",
+    "drift": [
+      {
+        "events": [
+          {
+            "level": "CRITICAL",
+            "message": "brightness at 0.90 of commissioning (11.0 s)",
+            "signal": "brightness",
+            "window": 5
+          },
+          {
+            "level": "CRITICAL",
+            "message": "scores of good parts moved: p 9.7e-04, PSI 0.61",
+            "signal": "score",
+            "window": 6
+          },
+          {
+            "level": "WARNING",
+            "message": "brightness leaves its validated range in about 96 parts",
+            "signal": "brightness_parts_to_limit",
+            "window": 6
+          }
+        ],
+        "scenario": {
+          "blur_end": 0.0,
+          "gain_end": 0.6,
+          "name": "lamp ageing",
+          "parts": 700,
+          "ramp_parts": 500,
+          "start_part": 150,
+          "window": 50
+        },
+        "windows": [
+          {
+            "blur": 0.0,
+            "brightness": 1.0,
+            "defective": 4,
+            "defects_escaped": 0,
+            "gain": 1.0,
+            "good": 46,
+            "good_rejected": 0,
+            "sharpness": 1.0,
+            "window": 0
+          },
+          {
+            "blur": 0.0,
+            "brightness": 0.9962961399434171,
+            "defective": 4,
+            "defects_escaped": 0,
+            "gain": 1.0,
+            "good": 46,
+            "good_rejected": 0,
+            "sharpness": 1.0927179349239304,
+            "window": 1
+          },
+          {
+            "blur": 0.0,
+            "brightness": 0.9981272862106906,
+            "defective": 5,
+            "defects_escaped": 0,
+            "gain": 1.0,
+            "good": 45,
+            "good_rejected": 0,
+            "sharpness": 1.102110878439339,
+            "window": 2
+          },
+          {
+            "blur": 0.0,
+            "brightness": 0.9796983284582254,
+            "defective": 5,
+            "defects_escaped": 0,
+            "gain": 0.9608,
+            "good": 45,
+            "good_rejected": 0,
+            "sharpness": 1.1276712336934118,
+            "window": 3
+          },
+          {
+            "blur": 0.0,
+            "brightness": 0.934478464666376,
+            "defective": 6,
+            "defects_escaped": 0,
+            "gain": 0.9208,
+            "good": 44,
+            "good_rejected": 0,
+            "sharpness": 1.3369545891099488,
+            "window": 4
+          },
+          {
+            "blur": 0.0,
+            "brightness": 0.8983176740661254,
+            "defective": 4,
+            "defects_escaped": 0,
+            "gain": 0.8808,
+            "good": 46,
+            "good_rejected": 0,
+            "sharpness": 1.2050282724540122,
+            "window": 5
+          },
+          {
+            "blur": 0.0,
+            "brightness": 0.8661590904359087,
+            "defective": 4,
+            "defects_escaped": 0,
+            "gain": 0.8408,
+            "good": 46,
+            "good_rejected": 0,
+            "sharpness": 1.2160834795509188,
+            "window": 6
+          },
+          {
+            "blur": 0.0,
+            "brightness": 0.8176708370168977,
+            "defective": 6,
+            "defects_escaped": 0,
+            "gain": 0.8008,
+            "good": 44,
+            "good_rejected": 0,
+            "sharpness": 1.031070611489885,
+            "window": 7
+          },
+          {
+            "blur": 0.0,
+            "brightness": 0.7754722345315873,
+            "defective": 3,
+            "defects_escaped": 0,
+            "gain": 0.7608,
+            "good": 47,
+            "good_rejected": 0,
+            "sharpness": 0.9792849479059896,
+            "window": 8
+          },
+          {
+            "blur": 0.0,
+            "brightness": 0.7412777027727074,
+            "defective": 7,
+            "defects_escaped": 0,
+            "gain": 0.7208,
+            "good": 43,
+            "good_rejected": 0,
+            "sharpness": 1.1744997812772267,
+            "window": 9
+          },
+          {
+            "blur": 0.0,
+            "brightness": 0.7028346430003171,
+            "defective": 4,
+            "defects_escaped": 0,
+            "gain": 0.6808,
+            "good": 46,
+            "good_rejected": 0,
+            "sharpness": 1.2128912864329418,
+            "window": 10
+          },
+          {
+            "blur": 0.0,
+            "brightness": 0.6582005385389348,
+            "defective": 10,
+            "defects_escaped": 0,
+            "gain": 0.6408,
+            "good": 40,
+            "good_rejected": 0,
+            "sharpness": 1.3045429862793991,
+            "window": 11
+          },
+          {
+            "blur": 0.0,
+            "brightness": 0.6237329972508056,
+            "defective": 5,
+            "defects_escaped": 0,
+            "gain": 0.6008,
+            "good": 45,
+            "good_rejected": 0,
+            "sharpness": 1.2869588569269168,
+            "window": 12
+          },
+          {
+            "blur": 0.0,
+            "brightness": 0.5987901951327597,
+            "defective": 3,
+            "defects_escaped": 0,
+            "gain": 0.6,
+            "good": 47,
+            "good_rejected": 0,
+            "sharpness": 1.1593994549993807,
+            "window": 13
+          }
+        ]
+      },
+      {
+        "events": [
+          {
+            "level": "CRITICAL",
+            "message": "scores of good parts moved: p 4.5e-03, PSI 0.44",
+            "signal": "score",
+            "window": 5
+          },
+          {
+            "level": "OK",
+            "message": "scores of good parts moved: p 1.4e-02, PSI 0.49",
+            "signal": "score",
+            "window": 7
+          },
+          {
+            "level": "CRITICAL",
+            "message": "scores of good parts moved: p 2.0e-19, PSI 3.20",
+            "signal": "score",
+            "window": 9
+          },
+          {
+            "level": "WARNING",
+            "message": "sharpness leaves its validated range in about 195 parts",
+            "signal": "sharpness_parts_to_limit",
+            "window": 9
+          },
+          {
+            "level": "WARNING",
+            "message": "sharpness at 0.64 of commissioning (3.7 s)",
+            "signal": "sharpness",
+            "window": 11
+          },
+          {
+            "level": "WARNING",
+            "message": "NOK rate 66.0%, limit 22.1%",
+            "signal": "nok_rate",
+            "window": 12
+          },
+          {
+            "level": "CRITICAL",
+            "message": "NOK rate 98.0%, limit 22.1%",
+            "signal": "nok_rate",
+            "window": 13
+          }
+        ],
+        "scenario": {
+          "blur_end": 1.5,
+          "gain_end": 1.0,
+          "name": "lens out of focus",
+          "parts": 700,
+          "ramp_parts": 500,
+          "start_part": 150,
+          "window": 50
+        },
+        "windows": [
+          {
+            "blur": 0.0,
+            "brightness": 1.0,
+            "defective": 4,
+            "defects_escaped": 0,
+            "gain": 1.0,
+            "good": 46,
+            "good_rejected": 0,
+            "sharpness": 1.0,
+            "window": 0
+          },
+          {
+            "blur": 0.0,
+            "brightness": 0.9962961399434171,
+            "defective": 4,
+            "defects_escaped": 0,
+            "gain": 1.0,
+            "good": 46,
+            "good_rejected": 0,
+            "sharpness": 1.0927179349239304,
+            "window": 1
+          },
+          {
+            "blur": 0.0,
+            "brightness": 0.9981272862106906,
+            "defective": 5,
+            "defects_escaped": 0,
+            "gain": 1.0,
+            "good": 45,
+            "good_rejected": 0,
+            "sharpness": 1.102110878439339,
+            "window": 2
+          },
+          {
+            "blur": 0.14700000000000002,
+            "brightness": 0.9992281246153801,
+            "defective": 5,
+            "defects_escaped": 0,
+            "gain": 1.0,
+            "good": 45,
+            "good_rejected": 0,
+            "sharpness": 1.1147113471108825,
+            "window": 3
+          },
+          {
+            "blur": 0.29700000000000004,
+            "brightness": 0.9937997610527325,
+            "defective": 6,
+            "defects_escaped": 0,
+            "gain": 1.0,
+            "good": 44,
+            "good_rejected": 0,
+            "sharpness": 1.3251867899648044,
+            "window": 4
+          },
+          {
+            "blur": 0.44699999999999995,
+            "brightness": 0.9978396369279252,
+            "defective": 4,
+            "defects_escaped": 0,
+            "gain": 1.0,
+            "good": 46,
+            "good_rejected": 0,
+            "sharpness": 1.169483339775651,
+            "window": 5
+          },
+          {
+            "blur": 0.597,
+            "brightness": 1.0078281954904462,
+            "defective": 4,
+            "defects_escaped": 0,
+            "gain": 1.0,
+            "good": 46,
+            "good_rejected": 0,
+            "sharpness": 1.0986212994370768,
+            "window": 6
+          },
+          {
+            "blur": 0.747,
+            "brightness": 0.999242075524625,
+            "defective": 6,
+            "defects_escaped": 0,
+            "gain": 1.0,
+            "good": 44,
+            "good_rejected": 0,
+            "sharpness": 0.9446610966134259,
+            "window": 7
+          },
+          {
+            "blur": 0.897,
+            "brightness": 0.9968753975507607,
+            "defective": 3,
+            "defects_escaped": 0,
+            "gain": 1.0,
+            "good": 47,
+            "good_rejected": 0,
+            "sharpness": 0.854633925526157,
+            "window": 8
+          },
+          {
+            "blur": 1.047,
+            "brightness": 1.0054721716413138,
+            "defective": 7,
+            "defects_escaped": 0,
+            "gain": 1.0,
+            "good": 43,
+            "good_rejected": 0,
+            "sharpness": 0.8051683916045834,
+            "window": 9
+          },
+          {
+            "blur": 1.197,
+            "brightness": 1.0087094545113757,
+            "defective": 4,
+            "defects_escaped": 0,
+            "gain": 1.0,
+            "good": 46,
+            "good_rejected": 0,
+            "sharpness": 0.7039233077002969,
+            "window": 10
+          },
+          {
+            "blur": 1.347,
+            "brightness": 1.0030846881534548,
+            "defective": 10,
+            "defects_escaped": 0,
+            "gain": 1.0,
+            "good": 40,
+            "good_rejected": 3,
+            "sharpness": 0.6390447818772347,
+            "window": 11
+          },
+          {
+            "blur": 1.4969999999999999,
+            "brightness": 1.0127370230355854,
+            "defective": 5,
+            "defects_escaped": 0,
+            "gain": 1.0,
+            "good": 45,
+            "good_rejected": 28,
+            "sharpness": 0.5419367879770582,
+            "window": 12
+          },
+          {
+            "blur": 1.5,
+            "brightness": 1.0056267748827965,
+            "defective": 3,
+            "defects_escaped": 0,
+            "gain": 1.0,
+            "good": 47,
+            "good_rejected": 46,
+            "sharpness": 0.5036576896144082,
+            "window": 13
+          }
+        ]
+      },
+      {
+        "events": [
+          {
+            "level": "CRITICAL",
+            "message": "scores of good parts moved: p 3.4e-04, PSI 0.83",
+            "signal": "score",
+            "window": 5
+          },
+          {
+            "level": "WARNING",
+            "message": "scores of good parts moved: p 3.2e-03, PSI 0.25",
+            "signal": "score",
+            "window": 7
+          },
+          {
+            "level": "OK",
+            "message": "scores of good parts moved: p 2.7e-01, PSI 0.18",
+            "signal": "score",
+            "window": 9
+          },
+          {
+            "level": "CRITICAL",
+            "message": "scores of good parts moved: p 6.8e-03, PSI 0.39",
+            "signal": "score",
+            "window": 11
+          }
+        ],
+        "scenario": {
+          "blur_end": 0.0,
+          "gain_end": 1.0,
+          "name": "no drift",
+          "parts": 700,
+          "ramp_parts": 500,
+          "start_part": 150,
+          "window": 50
+        },
+        "windows": [
+          {
+            "blur": 0.0,
+            "brightness": 1.0,
+            "defective": 4,
+            "defects_escaped": 0,
+            "gain": 1.0,
+            "good": 46,
+            "good_rejected": 0,
+            "sharpness": 1.0,
+            "window": 0
+          },
+          {
+            "blur": 0.0,
+            "brightness": 0.9962961399434171,
+            "defective": 4,
+            "defects_escaped": 0,
+            "gain": 1.0,
+            "good": 46,
+            "good_rejected": 0,
+            "sharpness": 1.0927179349239304,
+            "window": 1
+          },
+          {
+            "blur": 0.0,
+            "brightness": 0.9981272862106906,
+            "defective": 5,
+            "defects_escaped": 0,
+            "gain": 1.0,
+            "good": 45,
+            "good_rejected": 0,
+            "sharpness": 1.102110878439339,
+            "window": 2
+          },
+          {
+            "blur": 0.0,
+            "brightness": 0.9992281246153801,
+            "defective": 5,
+            "defects_escaped": 0,
+            "gain": 1.0,
+            "good": 45,
+            "good_rejected": 0,
+            "sharpness": 1.1147113471108825,
+            "window": 3
+          },
+          {
+            "blur": 0.0,
+            "brightness": 0.9937985114650538,
+            "defective": 6,
+            "defects_escaped": 0,
+            "gain": 1.0,
+            "good": 44,
+            "good_rejected": 0,
+            "sharpness": 1.324923235566405,
+            "window": 4
+          },
+          {
+            "blur": 0.0,
+            "brightness": 0.9975068743878741,
+            "defective": 4,
+            "defects_escaped": 0,
+            "gain": 1.0,
+            "good": 46,
+            "good_rejected": 0,
+            "sharpness": 1.1908100691336736,
+            "window": 5
+          },
+          {
+            "blur": 0.0,
+            "brightness": 1.0065008626723106,
+            "defective": 4,
+            "defects_escaped": 0,
+            "gain": 1.0,
+            "good": 46,
+            "good_rejected": 0,
+            "sharpness": 1.1928630714117683,
+            "window": 6
+          },
+          {
+            "blur": 0.0,
+            "brightness": 0.9967508351705051,
+            "defective": 6,
+            "defects_escaped": 0,
+            "gain": 1.0,
+            "good": 44,
+            "good_rejected": 0,
+            "sharpness": 0.968976949624156,
+            "window": 7
+          },
+          {
+            "blur": 0.0,
+            "brightness": 0.9935526593190813,
+            "defective": 3,
+            "defects_escaped": 0,
+            "gain": 1.0,
+            "good": 47,
+            "good_rejected": 0,
+            "sharpness": 0.9297281314747556,
+            "window": 8
+          },
+          {
+            "blur": 0.0,
+            "brightness": 1.0011519651516148,
+            "defective": 7,
+            "defects_escaped": 0,
+            "gain": 1.0,
+            "good": 43,
+            "good_rejected": 0,
+            "sharpness": 1.1038161821574588,
+            "window": 9
+          },
+          {
+            "blur": 0.0,
+            "brightness": 1.0033732268912796,
+            "defective": 4,
+            "defects_escaped": 0,
+            "gain": 1.0,
+            "good": 46,
+            "good_rejected": 0,
+            "sharpness": 1.1260768761453128,
+            "window": 10
+          },
+          {
+            "blur": 0.0,
+            "brightness": 0.9965973002418926,
+            "defective": 10,
+            "defects_escaped": 0,
+            "gain": 1.0,
+            "good": 40,
+            "good_rejected": 0,
+            "sharpness": 1.2135220609611324,
+            "window": 11
+          },
+          {
+            "blur": 0.0,
+            "brightness": 1.0051344977624572,
+            "defective": 5,
+            "defects_escaped": 0,
+            "gain": 1.0,
+            "good": 45,
+            "good_rejected": 0,
+            "sharpness": 1.1447839470200605,
+            "window": 12
+          },
+          {
+            "blur": 0.0,
+            "brightness": 0.9979032208796751,
+            "defective": 3,
+            "defects_escaped": 0,
+            "gain": 1.0,
+            "good": 47,
+            "good_rejected": 0,
+            "sharpness": 1.015030440238913,
+            "window": 13
+          }
+        ]
+      }
+    ],
+    "live": {
+      "ack_ms": {
+        "p50": 9.8677,
+        "p95": 16.0528,
+        "p99": 17.6524
+      },
+      "audit": {
+        "errors": 0,
+        "written": 10
+      },
+      "dropped_frames": 0,
+      "gate": {
+        "defect_escaped": 0,
+        "defect_rejected": 10,
+        "good_passed": 110,
+        "good_rejected": 0
+      },
+      "latency_ms": {
+        "crop": {
+          "n": 120,
+          "p50": 0.5695,
+          "p95": 0.9238,
+          "p99": 1.2742
+        },
+        "detect": {
+          "n": 3628,
+          "p50": 1.9199,
+          "p95": 4.0724,
+          "p99": 4.5638
+        },
+        "extract": {
+          "n": 120,
+          "p50": 9.8887,
+          "p95": 19.0897,
+          "p99": 23.6589
+        },
+        "frame_loop": {
+          "n": 3628,
+          "p50": 2.1576,
+          "p95": 4.4203,
+          "p99": 4.9813
+        },
+        "publish": {
+          "n": 120,
+          "p50": 0.0345,
+          "p95": 0.0844,
+          "p99": 0.4559
+        },
+        "score": {
+          "n": 120,
+          "p50": 11.942,
+          "p95": 15.7105,
+          "p99": 17.2955
+        },
+        "track": {
+          "n": 3628,
+          "p50": 0.2144,
+          "p95": 0.3483,
+          "p99": 0.408
+        },
+        "trigger_to_publish": {
+          "n": 120,
+          "p50": 33.2957,
+          "p95": 45.7893,
+          "p99": 46.5397
+        }
+      },
+      "link": {
+        "acknowledged": 120
+      },
+      "parts": 120,
+      "plc": {
+        "late_results": 0,
+        "no_result_rejects": 0,
+        "unmatched_results": 0
+      },
+      "uninspected": 0
+    }
+  },
+  "seed": 0,
+  "title": "Complete station: synthetic / synthetic_disc",
+  "versions": {
+    "asyncua": "3.0.1",
+    "numpy": "2.5.5",
+    "onnx": "1.24.0",
+    "onnxruntime": "1.32.0",
+    "opencv-python-headless": "5.1.0.95",
+    "python": "3.12.13",
+    "scikit-learn": "1.10.0",
+    "scipy": "1.18.1",
+    "timm": "1.0.32",
+    "torch": "2.16.0"
+  }
+}

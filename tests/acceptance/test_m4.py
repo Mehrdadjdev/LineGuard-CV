@@ -59,8 +59,13 @@ def test_fp32_parity_on_50_images(root: Path) -> None:
 def test_line_runs_with_training_libraries_blocked(root: Path) -> None:
     code = f"""
 import sys
-for name in ("torch", "timm", "onnx", "sklearn"):
-    sys.modules[name] = None
+
+class Blocked:
+    def find_spec(self, name, path=None, target=None):
+        if name.split(".")[0] in ("torch", "timm", "onnx", "sklearn"):
+            raise ModuleNotFoundError(name)
+
+sys.meta_path.insert(0, Blocked())
 from lineguard.cli import main
 sys.exit(main(["run", "--bundle", {str(root / "bundle")!r}, "--duration", "4"]))
 """

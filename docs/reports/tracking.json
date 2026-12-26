@@ -9,26 +9,26 @@
   "results": {
     "latency_ms": {
       "detect": {
-        "p50": 0.9273,
-        "p95": 0.9925,
-        "p99": 1.0432
+        "p50": 1.436,
+        "p95": 2.3251,
+        "p99": 2.4608
       },
       "frame_loop": {
-        "p50": 1.0012,
-        "p95": 1.101,
-        "p99": 1.3031
+        "p50": 1.5694,
+        "p95": 2.5212,
+        "p99": 2.6966
       },
       "track": {
-        "p50": 0.0714,
-        "p95": 0.092,
-        "p99": 0.0983
+        "p50": 0.117,
+        "p95": 0.1899,
+        "p99": 0.229
       }
     },
     "scenarios": [
       {
         "angle_error_max_deg": 0.2779125983279582,
         "identity_switches": 0,
-        "lost_tracks": 199,
+        "lost_tracks": 0,
         "matched_gt_ids": [
           0,
           1,
@@ -442,7 +442,7 @@
       {
         "angle_error_max_deg": 0.2503372533288595,
         "identity_switches": 0,
-        "lost_tracks": 199,
+        "lost_tracks": 0,
         "matched_gt_ids": [
           0,
           1,
@@ -856,7 +856,7 @@
       {
         "angle_error_max_deg": 0.22356413696140054,
         "identity_switches": 0,
-        "lost_tracks": 199,
+        "lost_tracks": 0,
         "matched_gt_ids": [
           0,
           1,
@@ -1272,7 +1272,10 @@
   "seed": 0,
   "title": "Detection and tracking against simulator ground truth",
   "versions": {
+    "asyncua": "3.0.1",
     "numpy": "2.5.5",
+    "onnx": "1.24.0",
+    "onnxruntime": "1.32.0",
     "opencv-python-headless": "5.1.0.95",
     "python": "3.12.13",
     "scikit-learn": "1.10.0",

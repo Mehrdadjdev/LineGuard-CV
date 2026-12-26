@@ -1,0 +1,230 @@
+{
+  "command": "lineguard build --data data/synthetic --category synthetic_disc --out artifacts/bundles/synthetic --backbone resnet18 --ratio 0.1 --precision fp32 --calibration recall_target --seed 0 && lineguard robustness --bundle artifacts/bundles/synthetic --data data/synthetic",
+  "data_source": "synthetic",
+  "hardware": {
+    "cpu": "Apple M5",
+    "machine": "arm64",
+    "system": "Darwin"
+  },
+  "results": {
+    "backbone": "resnet18",
+    "bundle_hash": "6135f4391775",
+    "by_type": [
+      {
+        "highest": 0.716592604481635,
+        "lowest": 0.5943778481750144,
+        "median": 0.6538104053402757,
+        "parts": 60,
+        "rejected": 0,
+        "type": "good"
+      },
+      {
+        "highest": 2.2358569790517593,
+        "lowest": 1.6507500298107662,
+        "median": 1.9813066772942616,
+        "parts": 13,
+        "rejected": 13,
+        "type": "dent"
+      },
+      {
+        "highest": 1.4312749622661443,
+        "lowest": 1.2520095630217734,
+        "median": 1.310256309114296,
+        "parts": 13,
+        "rejected": 13,
+        "type": "missing_hole"
+      },
+      {
+        "highest": 1.9014678685279467,
+        "lowest": 1.5346952432898573,
+        "median": 1.6779196755137766,
+        "parts": 12,
+        "rejected": 12,
+        "type": "scratch"
+      },
+      {
+        "highest": 2.1027021022597694,
+        "lowest": 1.6548104602011535,
+        "median": 1.7629442427589308,
+        "parts": 13,
+        "rejected": 13,
+        "type": "stain"
+      }
+    ],
+    "defective": 51,
+    "good": 60,
+    "sweeps": {
+      "blur": [
+        {
+          "acceptable": true,
+          "blur": 0.0,
+          "brightness": 1.0,
+          "false_reject_rate": 0.0,
+          "image_auroc": 1.0,
+          "recall": 1.0,
+          "sharpness": 1.0
+        },
+        {
+          "acceptable": true,
+          "blur": 0.5,
+          "brightness": 0.9994345276358939,
+          "false_reject_rate": 0.0,
+          "image_auroc": 1.0,
+          "recall": 1.0,
+          "sharpness": 0.4975035335879942
+        },
+        {
+          "acceptable": true,
+          "blur": 0.75,
+          "brightness": 0.9987491497665169,
+          "false_reject_rate": 0.0,
+          "image_auroc": 1.0,
+          "recall": 1.0,
+          "sharpness": 0.1670851740595118
+        },
+        {
+          "acceptable": true,
+          "blur": 1.0,
+          "brightness": 0.9983931700012227,
+          "false_reject_rate": 0.0,
+          "image_auroc": 1.0,
+          "recall": 1.0,
+          "sharpness": 0.08754532401869065
+        },
+        {
+          "acceptable": false,
+          "blur": 1.5,
+          "brightness": 0.998036778920616,
+          "false_reject_rate": 1.0,
+          "image_auroc": 1.0,
+          "recall": 1.0,
+          "sharpness": 0.03763200016020334
+        },
+        {
+          "acceptable": false,
+          "blur": 2.0,
+          "brightness": 0.9978890163493581,
+          "false_reject_rate": 1.0,
+          "image_auroc": 0.9401960784313725,
+          "recall": 1.0,
+          "sharpness": 0.02048239326592708
+        }
+      ],
+      "gain": [
+        {
+          "acceptable": true,
+          "brightness": 0.5000255048224483,
+          "false_reject_rate": 0.0,
+          "gain": 0.5,
+          "image_auroc": 1.0,
+          "recall": 1.0,
+          "sharpness": 1.0397029772536222
+        },
+        {
+          "acceptable": true,
+          "brightness": 0.6000029697620184,
+          "false_reject_rate": 0.0,
+          "gain": 0.6,
+          "image_auroc": 1.0,
+          "recall": 1.0,
+          "sharpness": 1.0226680910431247
+        },
+        {
+          "acceptable": true,
+          "brightness": 0.6999715723294813,
+          "false_reject_rate": 0.0,
+          "gain": 0.7,
+          "image_auroc": 1.0,
+          "recall": 1.0,
+          "sharpness": 1.0134299421337596
+        },
+        {
+          "acceptable": true,
+          "brightness": 0.8000030679540029,
+          "false_reject_rate": 0.0,
+          "gain": 0.8,
+          "image_auroc": 1.0,
+          "recall": 1.0,
+          "sharpness": 1.0097039669476282
+        },
+        {
+          "acceptable": true,
+          "brightness": 0.900029782719904,
+          "false_reject_rate": 0.0,
+          "gain": 0.9,
+          "image_auroc": 1.0,
+          "recall": 1.0,
+          "sharpness": 1.0054541452485697
+        },
+        {
+          "acceptable": true,
+          "brightness": 1.0,
+          "false_reject_rate": 0.0,
+          "gain": 1.0,
+          "image_auroc": 1.0,
+          "recall": 1.0,
+          "sharpness": 1.0
+        },
+        {
+          "acceptable": true,
+          "brightness": 1.099970174730236,
+          "false_reject_rate": 0.0,
+          "gain": 1.1,
+          "image_auroc": 1.0,
+          "recall": 1.0,
+          "sharpness": 1.0006368038318962
+        },
+        {
+          "acceptable": true,
+          "brightness": 1.1999829778739857,
+          "false_reject_rate": 0.0,
+          "gain": 1.2,
+          "image_auroc": 1.0,
+          "recall": 1.0,
+          "sharpness": 1.0002391468693748
+        },
+        {
+          "acceptable": true,
+          "brightness": 1.2996930442194727,
+          "false_reject_rate": 0.05,
+          "gain": 1.3,
+          "image_auroc": 0.9996732026143791,
+          "recall": 1.0,
+          "sharpness": 1.000286481771584
+        },
+        {
+          "acceptable": false,
+          "brightness": 1.4678756500200267,
+          "false_reject_rate": 1.0,
+          "gain": 1.5,
+          "image_auroc": 0.9771241830065359,
+          "recall": 1.0,
+          "sharpness": 1.0414992801389813
+        }
+      ]
+    },
+    "threshold": 1.3146275281906128,
+    "usable_blur": [
+      0.0,
+      1.0
+    ],
+    "usable_gain": [
+      0.5,
+      1.3
+    ]
+  },
+  "seed": 0,
+  "title": "Robustness to drift: synthetic / synthetic_disc, resnet18",
+  "versions": {
+    "asyncua": "3.0.1",
+    "numpy": "2.5.5",
+    "onnx": "1.24.0",
+    "onnxruntime": "1.32.0",
+    "opencv-python-headless": "5.1.0.95",
+    "python": "3.12.13",
+    "scikit-learn": "1.10.0",
+    "scipy": "1.18.1",
+    "timm": "1.0.32",
+    "torch": "2.16.0"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "files": [
+    {
+      "command": "make media",
+      "content": "Annotated run of the simulated line with the PatchCore bundle built from generated parts",
+      "data_source": "synthetic",
+      "file": "demo.gif"
+    }
+  ]
+}
