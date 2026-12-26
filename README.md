@@ -101,6 +101,13 @@ generated parts, which are easy to classify. They measure the system, not the ac
 
 ### What the measurements showed
 
+- **A threshold from good parts alone works for one part and fails for the other.** Set to
+  reject at most 1% of held-out good parts, WideResNet-50-2 finds 98.9% of
+  the defective `metal_nut` parts and rejects 4.5% of the good ones. On `screw`
+  the same rule finds only 64.7%. Without some defective parts there is no
+  way to tell which case you are in
+  ([metal_nut](docs/reports/anomaly_mvtec_metal_nut.md),
+  [screw](docs/reports/anomaly_mvtec_screw.md)).
 - **INT8 saves space, not time, on this CPU.** The quantised backbone is about four times
   smaller. With the best thread count for each precision, its speed is 0.93 to 1.16 times that of
   FP32. AUROC changes by at most 0.004
@@ -204,7 +211,8 @@ uv run lineguard input-size --data data/mvtec --category screw
 - **The evaluation set cannot prove 99% recall.** `metal_nut` has 22 good and 93 defective
   test images. Showing 99% recall with 95% confidence takes about 300 defective parts without
   a single miss. One good part more or less moves the false-reject rate by several points.
-- **The threshold needs labelled defects**, although the model itself does not.
+- **The threshold needs labelled defects**, although the model itself does not. Good parts
+  alone can set it, but not show that it catches anything.
 - **Two real products, one of them not solved.** The threshold, the input size and the drift
   limits belong to a product. The drift limits were measured on `metal_nut` and on generated
   parts only.

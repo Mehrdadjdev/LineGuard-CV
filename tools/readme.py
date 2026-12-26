@@ -39,6 +39,9 @@ def _anomaly(category: str, prefix: str) -> dict[str, str]:
         values[f"{prefix}_{name}_auc"] = f"{run['deployment']['image_auroc']:.3f}"
         values[f"{prefix}_{name}_recall"] = _percent(deployed["recall"])
         values[f"{prefix}_{name}_frr"] = _percent(deployed["false_reject_rate"])
+        strict = run["good_only_threshold"][0]
+        values[f"{prefix}_{name}_free_recall"] = _percent(strict["recall"])
+        values[f"{prefix}_{name}_free_frr"] = _percent(strict["false_reject_rate"])
         values[f"{prefix}_n_good"] = str(deployed["n_evaluation_good"])
         values[f"{prefix}_n_bad"] = str(deployed["n_evaluation_defective"])
     return values

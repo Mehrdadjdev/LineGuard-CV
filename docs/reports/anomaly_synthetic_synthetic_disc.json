@@ -169,6 +169,40 @@
           ],
           "pixel_auroc": 0.9954247536279952
         },
+        "good_only_threshold": [
+          {
+            "allowed_false_reject_rate": 0.01,
+            "f1": 0.975609756097561,
+            "false_reject_rate": 0.125,
+            "false_reject_rate_ci95": [
+              0.04185962613861672,
+              0.2680329173617204
+            ],
+            "n_validation": 40,
+            "recall": 1.0,
+            "recall_ci95": [
+              0.9637833073548235,
+              1.0
+            ],
+            "threshold": 0.8929242491722108
+          },
+          {
+            "allowed_false_reject_rate": 0.05,
+            "f1": 0.9569377990430622,
+            "false_reject_rate": 0.225,
+            "false_reject_rate_ci95": [
+              0.10839663898407204,
+              0.3845116773034227
+            ],
+            "n_validation": 40,
+            "recall": 1.0,
+            "recall_ci95": [
+              0.9637833073548235,
+              1.0
+            ],
+            "threshold": 0.8841003179550172
+          }
+        ],
         "inline": {
           "f1": 1.0,
           "f1_ci95_rep0": [
@@ -282,6 +316,40 @@
           ],
           "pixel_auroc": 0.9949839944298259
         },
+        "good_only_threshold": [
+          {
+            "allowed_false_reject_rate": 0.01,
+            "f1": 0.9852216748768473,
+            "false_reject_rate": 0.075,
+            "false_reject_rate_ci95": [
+              0.015742179851041534,
+              0.20386474873289895
+            ],
+            "n_validation": 40,
+            "recall": 1.0,
+            "recall_ci95": [
+              0.9637833073548235,
+              1.0
+            ],
+            "threshold": 1.0193647146224978
+          },
+          {
+            "allowed_false_reject_rate": 0.05,
+            "f1": 0.9803921568627451,
+            "false_reject_rate": 0.1,
+            "false_reject_rate_ci95": [
+              0.027925415294219314,
+              0.23663739987609986
+            ],
+            "n_validation": 40,
+            "recall": 1.0,
+            "recall_ci95": [
+              0.9637833073548235,
+              1.0
+            ],
+            "threshold": 1.0169866085052492
+          }
+        ],
         "inline": {
           "f1": 1.0,
           "f1_ci95_rep0": [

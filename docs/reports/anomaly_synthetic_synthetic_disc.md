@@ -38,6 +38,20 @@ exact (Clopper-Pearson) and do not include the uncertainty of the threshold itse
 | wide_resnet50_2 | offline | 1.000 | 1.000 [0.930, 1.000] | 0.000 | 0.000 [0.000, 0.168] | 1.000 |
 | wide_resnet50_2 | in-line | 1.000 | 1.000 [0.930, 1.000] | 0.000 | 0.000 [0.000, 0.168] | 1.000 |
 
+## Threshold without defective parts
+
+Before the first defect has been collected, the threshold can only come from good parts. Here it
+is the lowest one that rejects at most the allowed share of 40 good training parts
+that are not in the memory bank. No test part is involved, so the full test set judges it
+(deployment build, original images). The rule controls false rejects, not recall.
+
+| backbone | allowed false rejects | good parts used | recall | 95% interval | false-reject rate | 95% interval |
+|---|---|---|---|---|---|---|
+| resnet18 | 1% | 40 | 1.000 | [0.964, 1.000] | 0.125 | [0.042, 0.268] |
+| resnet18 | 5% | 40 | 1.000 | [0.964, 1.000] | 0.225 | [0.108, 0.385] |
+| wide_resnet50_2 | 1% | 40 | 1.000 | [0.964, 1.000] | 0.075 | [0.016, 0.204] |
+| wide_resnet50_2 | 5% | 40 | 1.000 | [0.964, 1.000] | 0.100 | [0.028, 0.237] |
+
 ## ROC operating points
 
 ROC operating point, not a deployed threshold: read from the curve of the full test set

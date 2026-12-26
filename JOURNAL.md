@@ -35,6 +35,9 @@ Hand-over log between working sessions. Rules for writing it are in `AGENTS.md`.
   for both backbones, on belt crops and on original images. No build is ready for production.
 - `metal_nut`: no clear effect of the input size. An earlier trial had suggested one; it did
   not hold in complete bundles.
+- Threshold from good parts only (held-out training parts, 1% allowed): works on `metal_nut`,
+  misses more than a third of the defective parts on `screw`. Now a section of every anomaly
+  report; all other numbers of the three reports stayed identical.
 - Turning the parts to a standard pose gave mixed results in the trial and was not adopted.
 
 **Problems found on the way**
@@ -81,7 +84,6 @@ Hand-over log between working sessions. Rules for writing it are in `AGENTS.md`.
   the training libraries instead.
 
 **Open**
-- A rule for the threshold that uses good parts only.
 - Uneven light, glare and motion blur in the simulator.
 - OPC UA with certificates and user login.
 - Latency on an industrial PC.
