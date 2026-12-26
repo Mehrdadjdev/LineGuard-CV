@@ -16,6 +16,8 @@ class Trigger:
     def __init__(self, line_x: float) -> None:
         self._line_x = line_x
         self._fired: set[int] = set()
+        self._approaching: set[int] = set()
+        self.lost_count = 0  # confirmed tracks that ended before they reached the line
         self._next_part_id = 0
 
     def update(self, tracks: Sequence[Track]) -> list[tuple[int, Track]]:
@@ -32,5 +34,12 @@ class Trigger:
             self._fired.add(track.track_id)
             fired.append((self._next_part_id, track))
             self._next_part_id += 1
-        self._fired &= {t.track_id for t in tracks}
+        alive = {t.track_id for t in tracks}
+        self._fired &= alive
+        self.lost_count += len(self._approaching - alive - {t.track_id for _, t in fired})
+        self._approaching = {
+            t.track_id
+            for t in tracks
+            if t.state is not TrackState.TENTATIVE and t.track_id not in self._fired
+        }
         return fired

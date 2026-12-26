@@ -22,7 +22,8 @@ class CropStation:
 
     @property
     def lost_tracks(self) -> int:
-        return self._tracker.lost_count
+        """Confirmed tracks that ended before the trigger line. Their parts get no result."""
+        return self._trigger.lost_count
 
     def detect(self, image: NDArray[np.uint8]) -> list[Detection]:
         return self._detector.detect(image)

@@ -88,7 +88,7 @@ monitoring:
   window_parts: 200
   ewma_weight: 0.2
   brightness_range: [0.8, 1.2]
-  sharpness_range: [0.5, 2.0]
+  sharpness_range: [0.4, 2.0]
   expected_nok_rate: null
   horizon_parts: 2000
 

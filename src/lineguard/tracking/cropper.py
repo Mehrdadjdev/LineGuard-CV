@@ -29,10 +29,16 @@ class PartCrop:
 
 
 def image_quality(image: NDArray[np.uint8]) -> ImageQuality:
+    """Mean gray level, and Laplacian variance divided by the squared mean.
+
+    Without the division, sharpness falls with the square of the lighting gain and a dim
+    lamp would be reported as a focus problem.
+    """
     gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+    brightness = float(gray.mean())
     return ImageQuality(
-        brightness=float(gray.mean()),
-        sharpness=float(cv2.Laplacian(gray, cv2.CV_64F).var()),
+        brightness=brightness,
+        sharpness=float(cv2.Laplacian(gray, cv2.CV_64F).var()) / max(brightness, 1.0) ** 2,
     )
 
 

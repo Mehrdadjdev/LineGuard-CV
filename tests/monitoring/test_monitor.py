@@ -121,6 +121,6 @@ def test_uninspected_parts_do_not_count_as_nok() -> None:
     assert monitor.snapshot() == {
         "windows": 3,
         "parts_in_window": 0,
-        "values": {"brightness": 1.0, "sharpness": 1.0},
+        "values": pytest.approx({"brightness": 1.0, "sharpness": 1.0}),
         "alerts": {},
     }

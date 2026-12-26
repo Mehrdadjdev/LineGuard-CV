@@ -95,3 +95,30 @@ def test_clipped_detection_at_the_border_does_not_create_extra_parts() -> None:
     simulator = ConveyorSimulator(config, SyntheticPartProvider(1, 0.0, 272))
     ids = [c.part_id for f in simulator for c in station.process(f.image, f.t_s)]
     assert ids == [0, 1, 2, 3, 4]
+
+
+def test_only_tracks_that_end_before_the_line_count_as_lost() -> None:
+    config = SimulatorConfig(duration_s=5.0)
+    simulator = ConveyorSimulator(config, SyntheticPartProvider(1, 0.0, 272))
+    classical = ClassicalDetector(VisionConfig().detector)
+
+    class Blind:
+        """Loses part 1 for good at x = 400, before the line at 640."""
+
+        def __init__(self) -> None:
+            self.index = -1
+
+        def detect(self, image: np.ndarray) -> list[Detection]:
+            self.index += 1
+            x = 16 * self.index - 144 - 480
+            found = classical.detect(image)
+            if x < 400:
+                return found
+            return [d for d in found if abs(sum(d.bbox_xyxy[::2]) / 2 - x) > 100]
+
+    healthy, blind = CropStation(VisionConfig(), classical), CropStation(VisionConfig(), Blind())
+    for frame in simulator:
+        healthy.process(frame.image, frame.t_s)
+        blind.process(frame.image, frame.t_s)
+    assert healthy.lost_tracks == 0
+    assert blind.lost_tracks == 1

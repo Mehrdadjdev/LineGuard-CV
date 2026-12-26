@@ -94,7 +94,6 @@ class Tracker:
         self._tracks: list[_LiveTrack] = []
         self._next_id = 0
         self._last_t: float | None = None
-        self.lost_count = 0  # confirmed tracks dropped after max_age misses
 
     def update(self, detections: Sequence[Detection], t_s: float) -> list[Track]:
         """Advance to time ``t_s`` and return all live tracks, ordered by id."""
@@ -144,7 +143,4 @@ class Tracker:
     def _keep(self, track: _LiveTrack) -> bool:
         if not track.confirmed:
             return track.misses == 0
-        if track.misses > self._config.max_age:
-            self.lost_count += 1
-            return False
-        return True
+        return track.misses <= self._config.max_age

@@ -39,14 +39,12 @@ def test_track_is_dropped_after_max_age() -> None:
     assert len(tracker.update([], 5 * DT)) == 1
     assert len(tracker.update([], 6 * DT)) == 1
     assert tracker.update([], 7 * DT) == []
-    assert tracker.lost_count == 1
 
 
 def test_a_missed_tentative_track_is_dropped_at_once() -> None:
     tracker = Tracker(TrackerConfig(min_hits=3))
     tracker.update([box(200)], 0.0)
     assert tracker.update([], DT) == []
-    assert tracker.lost_count == 0
 
 
 def test_two_parts_keep_their_identity_whatever_the_detection_order() -> None:

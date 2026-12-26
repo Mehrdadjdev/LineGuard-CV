@@ -1,6 +1,7 @@
 """Health monitoring of the station, evaluated on windows of parts."""
 
 import threading
+from collections import deque
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -18,6 +19,7 @@ from lineguard.pipeline.contracts import PartRecord, Verdict
 
 _KS_WARNING = 0.01
 _PSI_CRITICAL = 0.25
+_HISTORY = 1000
 _MIN_SCORES = 20  # fewer scores than this say nothing about a distribution
 
 
@@ -71,6 +73,7 @@ class HealthMonitor:
         self._nok_rate: float | None = config.expected_nok_rate
         self._alerts = AlertManager()
         self._values: dict[str, float] = {}
+        self._history: deque[dict[str, float]] = deque(maxlen=_HISTORY)
 
     def on_part_closed(self, record: PartRecord) -> None:
         with self._lock:
@@ -84,6 +87,7 @@ class HealthMonitor:
                     window.scores.append(result.score)
             if len(window) == self._config.window_parts:
                 self._evaluate(window)
+                self._history.append(dict(self._values))
                 self._windows += 1
                 self._window = _Window()
 
@@ -91,6 +95,12 @@ class HealthMonitor:
     def events(self) -> list[AlertEvent]:
         with self._lock:
             return list(self._alerts.events)
+
+    @property
+    def history(self) -> list[dict[str, float]]:
+        """Measured values of the latest windows."""
+        with self._lock:
+            return list(self._history)
 
     @property
     def active_alerts(self) -> dict[str, Level]:
