@@ -103,6 +103,8 @@ def trained(tmp_path_factory: pytest.TempPathFactory) -> tuple[CenterNet, TrainC
     results = json.loads(path.read_text())["results"]
     assert results["config"]["device"] == "cpu"
     assert len(results["history"]) == 1
+    assert results["export_check"]["frames"] == 20
+    assert results["export_check"]["heatmap_max_difference"] < 1e-3
     return model, config
 
 

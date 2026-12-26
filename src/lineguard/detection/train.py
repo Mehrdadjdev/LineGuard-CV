@@ -14,6 +14,7 @@ import torch
 from numpy.typing import NDArray
 
 from lineguard.anomaly.extractor import pick_device
+from lineguard.config import DetectorConfig
 from lineguard.detection.centernet import STRIDE, CenterNet, detection_loss, encode
 from lineguard.detection.dataset import SceneConfig, scenes
 from lineguard.detection.learned import (
@@ -21,6 +22,8 @@ from lineguard.detection.learned import (
     MODEL_FILE,
     STD,
     DetectorMeta,
+    LearnedDetector,
+    prepare,
     write_detector,
 )
 from lineguard.reporting import library_versions, markdown_table, write_report
@@ -28,6 +31,9 @@ from lineguard.reporting import library_versions, markdown_table, write_report
 logger = logging.getLogger(__name__)
 _OPSET = 20
 _VALIDATION_START = 1_000_000  # scene numbers never used for training
+_CHECK_START = 2_000_000
+_CHECK_FRAMES = 20
+_MAX_DIFFERENCE = 1e-3
 
 
 @dataclass(frozen=True)
@@ -124,6 +130,20 @@ def export_detector(model: CenterNet, path: Path, width: int, height: int) -> No
     program.save(str(path), external_data=False)
 
 
+def _export_check(model: CenterNet, folder: Path, config: TrainConfig) -> dict[str, float]:
+    """Largest heatmap difference between PyTorch and the exported graph on seeded scenes."""
+    detector = LearnedDetector(DetectorConfig(kind="learned", model=folder))
+    worst = 0.0
+    for scene in scenes(config.seed, _CHECK_FRAMES, SceneConfig(), _CHECK_START):
+        batch = torch.from_numpy(prepare(scene.image, config.width, config.height))
+        with torch.no_grad():
+            expected = model(batch)[0].numpy()
+        worst = max(worst, float(np.abs(detector.heatmaps(scene.image)[0] - expected).max()))
+    if worst > _MAX_DIFFERENCE:
+        raise RuntimeError(f"the exported detector differs from PyTorch by {worst:.2e}")
+    return {"frames": _CHECK_FRAMES, "heatmap_max_difference": worst}
+
+
 def train_detector(config: TrainConfig) -> tuple[CenterNet, DetectorMeta]:
     """Train, export and write the detector folder. The best validation epoch is kept."""
     device = pick_device(config.device)
@@ -184,6 +204,9 @@ def train_detector(config: TrainConfig) -> tuple[CenterNet, DetectorMeta]:
         },
     )
     write_detector(config.out, meta)
+    check = _export_check(model, config.out, config)
+    meta = meta.model_copy(update={"training": meta.training | {"export_check": check}})
+    write_detector(config.out, meta)
     return model, meta
 
 
@@ -191,6 +214,7 @@ def write_training_report(config: TrainConfig, meta: DetectorMeta, out_dir: Path
     history = meta.training["history"]
     device = meta.training["config"]["device"]
     best = min(history, key=lambda r: r["validation"])
+    check = meta.training["export_check"]
     rows = [[int(r["epoch"]), r["train"], r["validation"]] for r in history]
     return write_report(
         out_dir,
@@ -210,6 +234,9 @@ were exported.
 
 Runs on the same device reproduce the data exactly; the weights can differ slightly,
 because GPU kernels are not bit-exact.
+
+The ONNX graph was compared with PyTorch on {check["frames"]} other scenes: the heatmaps
+differ by at most {check["heatmap_max_difference"]:.1e} (limit {_MAX_DIFFERENCE:.0e}).
 
 {markdown_table(["epoch", "training loss", "validation loss"], rows)}
 """,
