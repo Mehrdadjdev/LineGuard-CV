@@ -138,7 +138,7 @@ class MonitoringConfig(_Model):
         default=(0.8, 1.2), description="validated range, relative to commissioning"
     )
     sharpness_range: tuple[float, float] = Field(
-        default=(0.4, 2.0), description="validated range, relative to commissioning"
+        default=(0.6, 2.0), description="validated range, relative to commissioning"
     )
     expected_nok_rate: float | None = Field(
         default=None, ge=0, le=1, description="None: take it from the first window"

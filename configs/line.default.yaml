@@ -83,12 +83,12 @@ audit:
   ok_sample_rate: 0.0
   seed: 0
 
-# Statistics per window of parts. Ranges are relative to the first window.
+# Statistics per window of parts. Ranges are relative to the parts the bundle was validated with.
 monitoring:
   window_parts: 200
   ewma_weight: 0.2
   brightness_range: [0.8, 1.2]
-  sharpness_range: [0.4, 2.0]
+  sharpness_range: [0.6, 2.0]
   expected_nok_rate: null
   horizon_parts: 2000
 

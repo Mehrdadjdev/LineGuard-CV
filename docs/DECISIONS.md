@@ -171,3 +171,7 @@ again after the corrections.
   given sample sizes. With 40 reference scores, 0.25 is often exceeded by chance.
 - The detector is validated on scenes with other belts and parts than in training.
 - Trigger to acknowledgement is measured per part; the sum of two p95 values is no bound.
+
+Consequence for D-030: the lower sharpness limit is now 0.6 instead of 0.4. On `metal_nut`
+with ResNet-18, sharpness 0.68 (sigma 0.75) is acceptable and 0.50 (sigma 1.0) is not. On
+synthetic parts the change lies between 0.70 and 0.57.
