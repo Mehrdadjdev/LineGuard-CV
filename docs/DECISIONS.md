@@ -106,3 +106,28 @@ numbers and the simulator's differ by one, and a comparison by number would blam
 later part.
 Decision: run reports match by trigger time within the PLC's matching window, exactly as
 the PLC does. `part_id` stays the station's own number in results and audit records.
+
+## D-030 — Sharpness is normalised by brightness, limits come from a sweep
+Date: 2026-12-26 · Milestone: M5 · Replaces: detail of design section 4.8
+
+Context: the first robustness sweep showed that Laplacian variance falls with the square of
+the lighting gain: at gain 0.7 it was at 0.49 of its nominal value, the same as for a blur
+of sigma 0.5. A failing lamp would have raised a focus alarm.
+Decision: sharpness is the Laplacian variance divided by the squared mean gray level. The
+default limits are 0.8 to 1.2 for brightness and 0.4 to 2.0 for sharpness. The sharpness
+limit lies between the last acceptable and the first unacceptable blur level on MVTec AD
+`metal_nut` (about 0.47 and 0.13).
+Consequences: the limits are per product. `lineguard robustness` measures them for a bundle;
+for `metal_nut` with ResNet-18 the usable gain ends below 1.1, tighter than the default.
+
+## D-031 — Belt parts are resampled like the dataset images
+Date: 2026-12-26 · Milestone: M5 · Replaces: none
+
+Context: in a run without any drift, the monitoring reported that the scores of good parts
+had moved. It was right. Dataset images are rendered at 288 px and scaled to the 272 px of
+the belt, but generated belt parts were rendered at 272 px directly. They were sharper than
+everything the model had learned from (17 of 34 windows below p 0.01).
+Decision: generated belt parts are rendered at the dataset size and scaled in the same way.
+After the change 0 of 20 windows were below p 0.01.
+Consequences: the drift scenarios include one without drift as a control. The same effect
+is expected on a real line when training images and line images take different paths.

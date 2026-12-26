@@ -1,11 +1,12 @@
 from pathlib import Path
 
+import cv2
 import numpy as np
 import pytest
 
 from lineguard.data import load_image, scan_category
 from lineguard.simulator.dataset import write_synthetic_category
-from lineguard.simulator.parts import DEFECT_TYPES
+from lineguard.simulator.parts import DEFECT_TYPES, render_part
 from lineguard.simulator.providers import DatasetPartProvider, SyntheticPartProvider
 
 
@@ -61,3 +62,19 @@ def test_stream_parts_are_not_dataset_parts(tmp_path: Path) -> None:
     for part_id in range(3):
         image = provider.get(part_id).image
         assert not any(np.array_equal(image, other) for other in train)
+
+
+def test_stream_parts_look_like_dataset_images(tmp_path: Path) -> None:
+    """The model learns from saved images, so belt parts must pass the same resampling."""
+    provider = SyntheticPartProvider(seed=3, defect_rate=0.5, size=272)
+    for part_id in range(6):
+        part = provider.get(part_id)
+        original = render_part(
+            int(part.source.split(":")[1]),
+            defect=None if part.defect_type == "good" else part.defect_type,
+        )
+        path = tmp_path / f"{part_id}.png"
+        assert cv2.imwrite(str(path), original.image)
+        np.testing.assert_array_equal(part.image, load_image(path, size=272))
+        assert part.mask.shape == (272, 272)
+        assert set(np.unique(part.mask)) <= {0, 255}

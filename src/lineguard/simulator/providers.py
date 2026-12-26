@@ -1,10 +1,12 @@
 """Decide which part sits on carrier number ``part_id`` and supply its image."""
 
 from collections.abc import Sequence
+from dataclasses import replace
 from typing import Protocol
 
 import cv2
 import numpy as np
+from numpy.typing import NDArray
 
 from lineguard.data import Sample, load_image
 from lineguard.simulator.parts import DEFECT_TYPES, PartSample, render_part
@@ -12,6 +14,10 @@ from lineguard.simulator.parts import DEFECT_TYPES, PartSample, render_part
 # Keeps parts on the belt disjoint from the images written by write_synthetic_category.
 _STREAM_OFFSET = 500_000_000
 _SEED_STRIDE = 1_000_000
+
+
+def _resize(image: NDArray[np.uint8], size: int, interpolation: int) -> NDArray[np.uint8]:
+    return cv2.resize(image, (size, size), interpolation=interpolation).astype(np.uint8)
 
 
 class PartProvider(Protocol):
@@ -23,7 +29,11 @@ class PartProvider(Protocol):
 
 
 class SyntheticPartProvider:
-    """Procedurally rendered parts."""
+    """Procedurally rendered parts.
+
+    They are rendered at the size of the saved dataset images and then resampled in the same
+    way. Rendering at the belt size directly gives sharper parts than the model learned from.
+    """
 
     def __init__(self, seed: int, defect_rate: float, size: int) -> None:
         self._seed = seed
@@ -38,10 +48,14 @@ class SyntheticPartProvider:
 
     def get(self, part_id: int) -> PartSample:
         defect_type = self.defect_type_of(part_id)
-        return render_part(
+        part = render_part(
             seed=_STREAM_OFFSET + self._seed * _SEED_STRIDE + part_id,
-            size=self._size,
             defect=None if defect_type == "good" else defect_type,
+        )
+        return replace(
+            part,
+            image=_resize(part.image, self._size, cv2.INTER_AREA),
+            mask=_resize(part.mask, self._size, cv2.INTER_NEAREST),
         )
 
 
@@ -83,6 +97,6 @@ class DatasetPartProvider:
             raw = cv2.imread(str(sample.mask_path), cv2.IMREAD_GRAYSCALE)
             if raw is None:
                 raise ValueError(f"cannot read mask: {sample.mask_path}")
-            resized = cv2.resize(raw, (self._size, self._size), interpolation=cv2.INTER_NEAREST)
+            resized = _resize(raw.astype(np.uint8), self._size, cv2.INTER_NEAREST)
             mask = np.where(resized > 0, 255, 0).astype(np.uint8)
         return PartSample(image, mask, sample.defect_type, str(sample.image_path))
