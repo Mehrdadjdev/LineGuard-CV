@@ -41,6 +41,7 @@ def parts_to_limit(
 ) -> float | None:
     """Parts until a straight line through the last window means leaves ``[lower, upper]``.
 
+    Counted from the end of the last window; a mean belongs to the centre of its window.
     None when there is no trend that stands out from the scatter of the points. Zero when the
     last fitted value is already outside.
     """
@@ -59,4 +60,4 @@ def parts_to_limit(
     if abs(slope) <= max(4 * error, 1e-12):
         return None
     limit = lower if slope < 0 else upper
-    return float((limit - current) / slope * window)
+    return max(0.0, float((limit - current) / slope - 0.5) * window)

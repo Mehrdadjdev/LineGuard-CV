@@ -350,7 +350,7 @@ of repeated testing.
 | Signal | Method | Limits |
 |---|---|---|
 | Anomaly-score shift | Scores below the threshold in the window against the normal-validation scores below the threshold (from `bundle.json`): two-sample KS statistic as the test, PSI as the effect size | Warning: KS p-value below 0.01. Critical: PSI above 0.25 as well. |
-| Brightness, sharpness (Laplacian variance) of the crop | EWMA control chart (lambda 0.2), centre line and sigma from the first 200 parts after commissioning | Warning at 3 sigma, critical at 5 sigma or outside the configured validated range |
+| Brightness, sharpness (Laplacian variance) of the crop | EWMA control chart (lambda 0.2), centre line and sigma from the parts the bundle was validated with (D-032) | Warning at 3 sigma, critical at 5 sigma or outside the configured validated range |
 | NOK rate | p-chart with binomial 3-sigma control limits around the commissioning rate | Warning above the upper limit, critical above twice the upper limit |
 | Time to limit | Least-squares line through the last 5 window means of brightness and of sharpness, extrapolated to the validated range limit; reported in parts | Warning when the estimate is below the configured horizon (default 2000 parts) (FR-10) |
 

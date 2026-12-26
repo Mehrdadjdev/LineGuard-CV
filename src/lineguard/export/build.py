@@ -15,8 +15,8 @@ from lineguard.anomaly.evaluate import build_bank, detect_data_source
 from lineguard.anomaly.extractor import create_extractor
 from lineguard.anomaly.inline import capture_crops
 from lineguard.anomaly.metrics import auroc, threshold_metrics
-from lineguard.anomaly.splits import bank_validation_split, calibration_evaluation_splits
 from lineguard.data import scan_category
+from lineguard.data.splits import bank_validation_split, calibration_evaluation_splits
 from lineguard.export.onnx_export import export_extractor, export_scorer
 from lineguard.export.quantize import quantize_extractor
 from lineguard.reporting import library_versions
@@ -32,6 +32,7 @@ from lineguard.runtime.bundle import (
 )
 from lineguard.runtime.preprocess import PreprocessSpec, preprocess
 from lineguard.runtime.session import open_session
+from lineguard.tracking import image_quality
 
 _QUANTIZATION_IMAGES = 64
 
@@ -87,6 +88,8 @@ def build_line_bundle(config: BuildConfig, crops: list[NDArray[np.uint8]] | None
     bank_index, validation_index = bank_validation_split(len(train), config.seed)
     bank_crops = [crops[i] for i in bank_index]
 
+    quality = [image_quality(crops[i]) for i in validation_index]
+
     with tempfile.TemporaryDirectory() as folder:
         work = Path(folder)
         extractor_path, scorer_path = work / EXTRACTOR_FILE, work / SCORER_FILE
@@ -134,6 +137,10 @@ def build_line_bundle(config: BuildConfig, crops: list[NDArray[np.uint8]] | None
             calibration_mode=config.calibration_mode,
             calibration_target=config.calibration_target,
             normal_scores=[float(s) for s in normal],
+            normal_quality={
+                "brightness": [q.brightness for q in quality],
+                "sharpness": [q.sharpness for q in quality],
+            },
             extractor_sha256=file_sha256(config.out / EXTRACTOR_FILE),
             scorer_sha256=file_sha256(config.out / SCORER_FILE),
             data_source=source,

@@ -1,5 +1,7 @@
 """Comparison of a window of anomaly scores with the reference scores of the bundle."""
 
+from functools import lru_cache
+
 import numpy as np
 from numpy.typing import ArrayLike
 from scipy.stats import ks_2samp
@@ -24,6 +26,17 @@ def psi(reference: ArrayLike, sample: ArrayLike) -> float:
         for x in (ref, new)
     )
     return float(np.sum((actual - expected) * np.log(actual / expected)))
+
+
+@lru_cache(maxsize=16)
+def psi_noise_limit(n_reference: int, n_sample: int, quantile: float = 0.99) -> float:
+    """PSI that two samples of one distribution exceed with probability ``1 - quantile``.
+
+    PSI depends on ranks only, so uniform numbers stand for any continuous distribution.
+    """
+    rng = np.random.default_rng([n_reference, n_sample])
+    values = [psi(rng.random(n_reference), rng.random(n_sample)) for _ in range(1000)]
+    return float(np.quantile(values, quantile))
 
 
 def ks_p_value(reference: ArrayLike, sample: ArrayLike) -> float:

@@ -8,7 +8,7 @@ from lineguard.monitoring.charts import (
     parts_to_limit,
     smoothed_rate,
 )
-from lineguard.monitoring.drift import ks_p_value, psi
+from lineguard.monitoring.drift import ks_p_value, psi, psi_noise_limit
 
 
 def test_psi_separates_noise_from_shift() -> None:
@@ -24,6 +24,14 @@ def test_psi_of_identical_samples_is_almost_zero_and_empty_bins_are_finite() -> 
     values = np.linspace(0, 1, 200)
     assert psi(values, values) == pytest.approx(0.0, abs=1e-9)
     assert np.isfinite(psi(values, values + 10))
+
+
+def test_psi_limit_covers_the_noise_of_small_samples() -> None:
+    limit = psi_noise_limit(40, 50)
+    rng = np.random.default_rng(5)
+    values = [psi(rng.normal(size=40), rng.normal(size=50)) for _ in range(400)]
+    assert np.mean(np.array(values) > limit) < 0.03
+    assert limit > 0.25 > psi_noise_limit(2000, 2000)
 
 
 def test_ks_p_value() -> None:
@@ -47,9 +55,12 @@ def test_p_chart_limit_and_rate() -> None:
 
 def test_parts_to_limit() -> None:
     falling = [1.0, 0.98, 0.96, 0.94, 0.92]
-    assert parts_to_limit(falling, 200, 0.8, 1.2) == pytest.approx(6 * 200)
+    # Six windows from the centre of the last window, so five and a half from its end.
+    assert parts_to_limit(falling, 200, 0.8, 1.2) == pytest.approx(5.5 * 200)
     rising = [1.0, 1.02, 1.04, 1.06, 1.08]
-    assert parts_to_limit(rising, 200, 0.8, 1.2) == pytest.approx(6 * 200)
+    assert parts_to_limit(rising, 200, 0.8, 1.2) == pytest.approx(5.5 * 200)
+    almost = [0.84, 0.832, 0.824, 0.816, 0.808]
+    assert parts_to_limit(almost, 200, 0.805, 1.2) == 0.0
     assert parts_to_limit(falling[:4], 200, 0.8, 1.2) is None  # not enough points
     assert parts_to_limit([1.0, 1.01, 0.99, 1.01, 1.0], 200, 0.8, 1.2) is None  # no trend
     assert parts_to_limit([0.79] * 5, 200, 0.8, 1.2) == 0.0

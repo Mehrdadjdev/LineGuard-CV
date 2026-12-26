@@ -34,6 +34,9 @@ class BundleMeta(BaseModel):
     calibration_mode: Literal["recall_target", "normal_quantile"]
     calibration_target: float
     normal_scores: list[float] = Field(description="validation scores, reference for drift")
+    normal_quality: dict[str, list[float]] = Field(
+        description="brightness and sharpness of the same parts, reference for drift"
+    )
     extractor_sha256: str
     scorer_sha256: str
     data_source: Literal["synthetic", "mvtec"]

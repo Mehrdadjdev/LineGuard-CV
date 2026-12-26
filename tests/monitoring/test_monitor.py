@@ -1,6 +1,7 @@
 """M5 acceptance checks for monitoring, on seeded streams with known drift."""
 
 from collections.abc import Callable
+from dataclasses import replace
 from functools import lru_cache
 
 import numpy as np
@@ -31,6 +32,27 @@ def reference(seed: int) -> list[float]:
     return [float(s) for s in np.random.default_rng([seed, 9]).normal(MEAN, STD, 40)]
 
 
+def test_nok_rate_is_learned_from_the_first_window_with_inspected_parts() -> None:
+    monitor = run(1400, nok_rate=lambda k: 0.1 if k < 600 else 0.6, uninspected_until=200)
+    assert first(monitor, "nok_rate") in (3, 4)
+
+
+def test_drift_that_was_there_before_the_start_is_seen() -> None:
+    """With the reference of the bundle, a restart does not declare a dim lamp normal."""
+    rng = np.random.default_rng(3)
+    camera = DriftConfig()  # the reference parts went through the same noisy camera
+    quality = [image_quality(apply_disturbance(p, 0.0, camera, rng)) for p in _parts()[:40]]
+    known = {
+        "brightness": [q.brightness for q in quality],
+        "sharpness": [q.sharpness for q in quality],
+    }
+    dim = DriftConfig(brightness_gain_end=0.7)
+    monitor = run(600, dim, level=lambda _: 1.0, quality=known)
+    assert first(monitor, "brightness", Level.CRITICAL) == 1
+    assert monitor.history[0]["brightness"] == pytest.approx(0.7, abs=0.02)
+    assert run(2000, quality=known).events == []
+
+
 def run(
     parts: int,
     drift: DriftConfig | None = None,
@@ -38,8 +60,10 @@ def run(
     score_shift: Callable[[int], float] = zero,
     nok_rate: Callable[[int], float] = lambda _: 0.1,
     seed: int = 0,
+    uninspected_until: int = 0,
+    quality: dict[str, list[float]] | None = None,
 ) -> HealthMonitor:
-    monitor = HealthMonitor(MonitoringConfig(), reference(seed), THRESHOLD)
+    monitor = HealthMonitor(MonitoringConfig(), reference(seed), THRESHOLD, quality)
     rng = np.random.default_rng(seed)
     config = drift or DriftConfig()
     for k in range(parts):
@@ -50,6 +74,8 @@ def run(
         crop = PartCrop(k, k, float(k), image, image_quality(image), QUAD)
         verdict = Verdict.NOK if nok else Verdict.OK
         result = InspectionResult(k, verdict, score, THRESHOLD, k, k + 0.1, "b", "c")
+        if k < uninspected_until:
+            result = replace(result, verdict=Verdict.UNINSPECTED, score=None)
         monitor.on_part_closed(PartRecord(result, crop, Inference(score, MAP, 1, 1), True))
     return monitor
 
