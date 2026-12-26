@@ -28,6 +28,8 @@ Hand-over log between working sessions. Rules for writing it are in `AGENTS.md`.
 **Verification evidence**
 - `metal_nut` evaluated again after task 48: JSON identical to the report before it.
 - `make check`: 324 passed, 95% coverage. Acceptance tests with weights and MVTec AD: 13 passed.
+- Default bundles for generated parts and `metal_nut`, built again after the change: same graph
+  hashes, threshold and scores. Benchmark, robustness and station reports therefore stay valid.
 - A bundle from before this change still runs. A 384 pixel bundle ran live with an audit log.
 
 **Findings**
@@ -36,7 +38,9 @@ Hand-over log between working sessions. Rules for writing it are in `AGENTS.md`.
 - `metal_nut`: no clear effect of the input size. An earlier trial had suggested one; it did
   not hold in complete bundles.
 - Threshold from good parts only (held-out training parts, 1% allowed): works on `metal_nut`,
-  misses more than a third of the defective parts on `screw`. Now a section of every anomaly
+  misses more than a third of the defective parts on `screw`. The false-reject rate is often
+  above the allowance. This is chance, not a shift between training and test images: over
+  five folds it varied between 0 and 14% on `metal_nut`, with similar median scores. Now a section of every anomaly
   report; all other numbers of the three reports stayed identical.
 - Turning the parts to a standard pose gave mixed results in the trial and was not adopted.
 

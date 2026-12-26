@@ -53,7 +53,8 @@ exact (Clopper-Pearson) and do not include the uncertainty of the threshold itse
 Before the first defect has been collected, the threshold can only come from good parts. Here it
 is the lowest one that rejects at most the allowed share of 64 good training parts
 that are not in the memory bank. No test part is involved, so the full test set judges it
-(deployment build, original images). The rule controls false rejects, not recall.
+(deployment build, original images). With 64 parts, an allowance of 1% means that none of them may be rejected: the threshold sits just above the highest good score and depends on that one part, so the measured false-reject rate can be far above the allowance.
+The rule says nothing about recall.
 
 | backbone | allowed false rejects | good parts used | recall | 95% interval | false-reject rate | 95% interval |
 |---|---|---|---|---|---|---|

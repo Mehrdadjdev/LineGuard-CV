@@ -101,11 +101,12 @@ generated parts, which are easy to classify. They measure the system, not the ac
 
 ### What the measurements showed
 
-- **A threshold from good parts alone works for one part and fails for the other.** Set to
-  reject at most 1% of held-out good parts, WideResNet-50-2 finds 98.9% of
-  the defective `metal_nut` parts and rejects 4.5% of the good ones. On `screw`
-  the same rule finds only 64.7%. Without some defective parts there is no
-  way to tell which case you are in
+- **A threshold from good parts alone works for one part and fails for the other.** Set just
+  above the highest score of the held-out good parts, WideResNet-50-2 finds
+  98.9% of the defective `metal_nut` parts and rejects 4.5% of
+  the good ones; ResNet-18 finds 98.9% and rejects 13.6%. On
+  `screw` the same rule finds only 64.7% and 57.1%.
+  Without some defective parts there is no way to tell which case you are in
   ([metal_nut](docs/reports/anomaly_mvtec_metal_nut.md),
   [screw](docs/reports/anomaly_mvtec_screw.md)).
 - **INT8 saves space, not time, on this CPU.** The quantised backbone is about four times

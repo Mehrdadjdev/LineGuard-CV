@@ -368,6 +368,15 @@ def _render(results: dict[str, Any], source: DataSource) -> str:
         for name, r in results["backbones"].items()
         for row in r["good_only_threshold"]
     ]
+    first_backbone = next(iter(results["backbones"].values()))
+    n_held_out: int = first_backbone["good_only_threshold"][0]["n_validation"]
+    few_good = (
+        f" With {n_held_out} parts, an allowance of 1% means that none of them may be rejected: "
+        "the threshold sits just above the highest good score and depends on that one part, so the "
+        "measured false-reject rate can be far above the allowance."
+        if n_held_out < 100
+        else ""
+    )
     any_run = next(iter(results["backbones"].values()))["deployed_threshold"]
     n_cal = any_run["n_calibration_defective"]
     small = (
@@ -430,7 +439,8 @@ exact (Clopper-Pearson) and do not include the uncertainty of the threshold itse
 Before the first defect has been collected, the threshold can only come from good parts. Here it
 is the lowest one that rejects at most the allowed share of {good_only[0][2]} good training parts
 that are not in the memory bank. No test part is involved, so the full test set judges it
-(deployment build, original images). The rule controls false rejects, not recall.
+(deployment build, original images).{few_good}
+The rule says nothing about recall.
 
 {markdown_table(GOOD_ONLY_HEADER, good_only)}
 

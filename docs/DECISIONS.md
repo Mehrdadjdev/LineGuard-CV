@@ -187,7 +187,8 @@ Decision:
 - `lineguard build --input-size N` sets the input size (multiple of 32). The bundle already
   stores its preprocessing, and the runtime now follows it instead of insisting on 224. The
   resize before the centre crop and the smoothing of the anomaly map scale with the size.
-- 224 stays the default and the only size for the comparison with the paper (QT-03).
+- 224 stays the default and the only size for the comparison with the paper. The tolerance
+  of QT-03, written for `metal_nut`, is applied to `screw` as well.
 - `--max-bank N` limits the number of memory bank entries. The number of patches grows with
   the square of the input size, and with a fixed coreset ratio the time of the
   nearest-neighbour search would grow with its fourth power.
