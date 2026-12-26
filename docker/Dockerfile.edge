@@ -1,0 +1,32 @@
+# Edge image: the line runs on ONNX Runtime, without PyTorch.
+#   docker build -f docker/Dockerfile.edge -t lineguard-edge .
+#   docker run --rm -v "$PWD/artifacts:/out" lineguard-edge
+
+FROM python:3.12-slim AS base
+COPY --from=ghcr.io/astral-sh/uv:0.12.10 /uv /usr/local/bin/uv
+ENV UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never
+WORKDIR /app
+COPY pyproject.toml uv.lock README.md LICENSE ./
+COPY src ./src
+
+# Builds the model bundle from generated parts. Needs PyTorch and, once, the network for the
+# ImageNet weights. Nothing of this stage reaches the edge image except the bundle.
+FROM base AS bundle
+RUN uv sync --locked --no-dev --group train
+RUN uv run --no-sync lineguard gen-data --out /data --n-train 120 \
+ && uv run --no-sync lineguard build --data /data --category synthetic_disc --out /bundle
+
+FROM base AS runtime
+RUN uv sync --locked --no-dev --no-editable --group plc --group api
+
+FROM python:3.12-slim AS edge
+RUN useradd --create-home --uid 10001 lineguard && mkdir /out && chown lineguard /out
+WORKDIR /app
+COPY --from=runtime /app/.venv /app/.venv
+COPY --from=bundle /bundle /app/bundle
+COPY configs /app/configs
+ENV PATH="/app/.venv/bin:$PATH" PYTHONUNBUFFERED=1
+USER lineguard
+EXPOSE 8000
+ENTRYPOINT ["lineguard"]
+CMD ["demo", "--bundle", "/app/bundle", "--out", "/out/demo.mp4"]

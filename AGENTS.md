@@ -42,6 +42,7 @@ Available from the end of milestone M1 (task 01 creates them).
 | `make type` | `mypy src` |
 | `make test` | Default test run (no network, no datasets, no pretrained weights) |
 | `make check` | Lint, type check and tests; the gate for every task |
+| `make demo` | Generate parts, build the bundle, write `artifacts/demo.mp4` |
 | `uv run lineguard --help` | CLI entry point |
 
 ## Repository layout

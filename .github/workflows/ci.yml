@@ -43,3 +43,30 @@ jobs:
         run: |
           if uv run --no-sync python -c "import torch"; then exit 1; fi
           uv run --no-sync lineguard run --bundle artifacts/bundle --duration 10 --audit-dir artifacts/audit
+          uv run --no-sync lineguard demo --bundle artifacts/bundle --out artifacts/demo.mp4 --duration 5
+
+  edge-container:
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -f docker/Dockerfile.edge -t lineguard-edge .
+      - name: No PyTorch in the image
+        run: |
+          docker run --rm --entrypoint python lineguard-edge -c "
+          from importlib import metadata, util
+          assert util.find_spec('torch') is None
+          print(sorted(d.name for d in metadata.distributions()))"
+          docker images lineguard-edge --format '{{.Size}}'
+      - name: Demo video, and a live run against the simulated PLC
+        run: |
+          mkdir -m 777 out
+          docker run --rm -v "$PWD/out:/out" lineguard-edge
+          test -s out/demo.mp4
+          docker run --rm -v "$PWD/out:/out" lineguard-edge run --bundle /app/bundle --duration 10 --plc mock --audit-dir /out/audit | tee out/run.txt
+          grep -q "'defect_escaped': 0" out/run.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: demo-video
+          path: out/demo.mp4
+          retention-days: 7
