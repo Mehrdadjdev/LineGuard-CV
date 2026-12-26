@@ -28,6 +28,7 @@ MAX_FALSE_REJECT_RISE = 0.05
 class _Set:
     crops: list[NDArray[np.uint8]]
     labels: NDArray[np.int64]
+    types: list[str]
 
 
 def _evaluation_set(root: Path, category: str, seed: int) -> _Set:
@@ -40,7 +41,11 @@ def _evaluation_set(root: Path, category: str, seed: int) -> _Set:
         [s.defect_type for s in tests], repeats=1, seed=seed
     )[0]
     chosen = [train[i] for i in validation] + [tests[i] for i in evaluation]
-    return _Set(capture_crops(chosen, seed=seed), np.array([s.label for s in chosen]))
+    return _Set(
+        capture_crops(chosen, seed=seed),
+        np.array([s.label for s in chosen]),
+        [s.defect_type for s in chosen],
+    )
 
 
 def _measure(
@@ -63,6 +68,25 @@ def _measure(
             np.mean([a.sharpness for a in after]) / np.mean([b.sharpness for b in before])
         ),
     }
+
+
+def _by_type(inspector: BundleInspector, data: _Set, threshold: float) -> list[dict[str, Any]]:
+    """Scores relative to the threshold, per defect type, without any disturbance."""
+    ratios = np.array([inspector.infer(crop).score for crop in data.crops]) / threshold
+    rows = []
+    for name in sorted(set(data.types), key=lambda t: (t != "good", t)):
+        own = ratios[[t == name for t in data.types]]
+        rows.append(
+            {
+                "type": name,
+                "parts": len(own),
+                "rejected": int((own >= 1).sum()),
+                "lowest": float(own.min()),
+                "median": float(np.median(own)),
+                "highest": float(own.max()),
+            }
+        )
+    return rows
 
 
 def acceptable(row: dict[str, float], nominal: dict[str, float]) -> bool:
@@ -91,7 +115,7 @@ def run_robustness(bundle_path: Path, root: Path, out_dir: Path) -> Path:
     if source != meta.data_source:
         raise ValueError(f"the bundle was built from {meta.data_source} data, not from {source}")
     data = _evaluation_set(root, meta.category, meta.seed)
-    inspector = BundleInspector(bundle)
+    inspector = BundleInspector(bundle, threads=3)
     # Crops come from the simulated camera and already contain its noise.
     sweeps = {
         "gain": [
@@ -118,13 +142,14 @@ def run_robustness(bundle_path: Path, root: Path, out_dir: Path) -> Path:
         "good": int((data.labels == 0).sum()),
         "defective": int((data.labels == 1).sum()),
         "sweeps": sweeps,
+        "by_type": _by_type(inspector, data, meta.threshold),
         "usable_gain": usable_range(sweeps["gain"], "gain", 1.0),
         "usable_blur": usable_range(sweeps["blur"], "blur", 0.0),
     }
     return write_report(
         out_dir,
-        f"robustness_{source}_{meta.category}",
-        title=f"Robustness to lighting and focus drift: {source} / {meta.category}",
+        f"robustness_{source}_{meta.category}_{meta.backbone}",
+        title=f"Robustness to drift: {source} / {meta.category}, {meta.backbone}",
         data_source=source,
         command=f"{meta.command} && lineguard robustness --bundle {bundle_path} --data {root}",
         seed=meta.seed,
@@ -143,6 +168,7 @@ def _table(rows: list[dict[str, Any]], key: str, label: str) -> str:
 
 def _body(results: dict[str, Any]) -> str:
     gain, blur = results["usable_gain"], results["usable_blur"]
+    types = [list(row.values()) for row in results["by_type"]]
     return f"""
 Synthetic lighting gain and Gaussian blur are applied to belt crops; the bundle
 ({results["backbone"]}, threshold {results["threshold"]:.3f}) stays as shipped. The
@@ -157,6 +183,12 @@ rate rises by at most {MAX_FALSE_REJECT_RISE:.0%} (absolute) against gain 1.0.
 
 Brightness and sharpness ratios are what the health monitoring measures on the same crops,
 relative to the undisturbed ones. They translate the usable levels into alarm limits.
+
+## Scores by defect type, undisturbed
+
+Score divided by the threshold; 1.0 and above is rejected.
+
+{markdown_table(["type", "parts", "rejected", "lowest", "median", "highest"], types)}
 
 ## Brightness
 

@@ -23,7 +23,9 @@ from lineguard.reporting import percentiles
 from lineguard.runtime import load_bundle
 
 if TYPE_CHECKING:
-    from lineguard.plc import GateDecision, MockPlc, PlcClient
+    from lineguard.plc import GateDecision
+    from lineguard.plc.client import PlcClient
+    from lineguard.plc.mock_server import MockPlc
     from lineguard.plc.photo_eye import RemotePhotoEye
 
 logger = logging.getLogger(__name__)
@@ -105,7 +107,8 @@ class Station:
         return ApiServer(self, self.config.api.host, self.config.api.port)
 
     def _make_plc(self, plc: str) -> None:
-        from lineguard.plc import MockPlc, PlcClient
+        from lineguard.plc.client import PlcClient
+        from lineguard.plc.mock_server import MockPlc
         from lineguard.plc.photo_eye import RemotePhotoEye
 
         plc_config = self.config.plc

@@ -122,7 +122,9 @@ def test_missed_part_is_rejected_and_the_others_are_not_affected(
 
 
 def test_plc_outage_is_audited_and_the_station_recovers(bundle: Path, tmp_path: Path) -> None:
-    station = Station(config(tmp_path, 9), bundle, "r", live=True, plc="mock")
+    # A short backoff limit, so that a busy machine cannot push the retry past the last part.
+    line = config(tmp_path, 9, plc=fast_config(reconnect_max_s=0.5))
+    station = Station(line, bundle, "r", live=True, plc="mock")
     plc = station.plc
     assert plc is not None
 

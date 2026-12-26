@@ -29,7 +29,7 @@ from lineguard.pipeline.contracts import (
 )
 from lineguard.pipeline.profiler import StageProfiler
 from lineguard.runtime import Inference
-from lineguard.tracking import CropStation, PartCrop
+from lineguard.tracking import CropStation, PartCrop, Track
 
 logger = logging.getLogger(__name__)
 
@@ -132,6 +132,11 @@ class InspectionPipeline:
             if part.delivery is not None:
                 self._wait_for(part.delivery)
             self._close(part, force=True)
+
+    @property
+    def tracks(self) -> list[Track]:
+        """Current tracks, for display."""
+        return self._station.tracks
 
     @property
     def counters(self) -> dict[str, int]:

@@ -107,12 +107,14 @@ def drive(
     *,
     live: bool,
     on_trigger: Callable[[int, float], None] | None = None,
+    on_frame: Callable[[Frame], None] | None = None,
     warmup_parts: int = 0,
 ) -> RunReport:
     """Send ``simulator.duration_s`` of belt through the pipeline and close it.
 
     ``on_trigger`` is the simulated photo-eye: it gets the part number and time of every
     part that reaches the trigger line, from ground truth and independent of the vision.
+    ``on_frame`` is called after each processed frame; offline runs only.
     """
     log = _VerdictLog()
     pipeline.add_observer(log)
@@ -141,6 +143,8 @@ def drive(
                     clock.advance_to(frame.t_s)
                 photo_eye(frame, frame.t_s)
                 pipeline.process_frame(CameraFrame(frame.index, frame.t_s, frame.image))
+                if on_frame is not None:
+                    on_frame(frame)
     finally:
         pipeline.close()
     per_part = ("crop", "extract", "score", "publish", "trigger_to_publish")

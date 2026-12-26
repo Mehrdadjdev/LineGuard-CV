@@ -1,6 +1,8 @@
 """LineGuard-CV command line: simulate the line and work with its data."""
 
 import argparse
+import logging
+import signal
 import sys
 import time
 from collections.abc import Sequence
@@ -127,14 +129,23 @@ def _run(args: argparse.Namespace) -> int:
     return 0
 
 
+def _demo(args: argparse.Namespace) -> int:
+    from lineguard.demo import DemoConfig, run_demo
+
+    gate = run_demo(DemoConfig(args.bundle, args.out, args.duration, args.seed))
+    print(f"wrote {args.out}, simulated reject gate: {gate}")
+    return 0
+
+
 def _plc_mock(args: argparse.Namespace) -> int:
     from lineguard.pipeline import MonotonicClock
-    from lineguard.plc import MockPlc
+    from lineguard.plc.mock_server import MockPlc
 
     config = load_config(args.config)
     url = config.plc.model_copy(update={"url": args.url} if args.url else {})
     plc = MockPlc(url, MonotonicClock(system=True), config.pipeline.deadline_ms / 1e3)
     plc.start()
+    signal.signal(signal.SIGTERM, signal.default_int_handler)  # how containers are stopped
     print(f"simulated PLC at {url.url}, stop with Ctrl+C", flush=True)
     seen = 0
     try:
@@ -176,11 +187,24 @@ def _bench(args: argparse.Namespace) -> int:
     return 0
 
 
+def _station_report(args: argparse.Namespace) -> int:
+    from lineguard.export.station_report import run_station_report
+
+    path = run_station_report(args.bundle, args.data, args.live_parts, args.out)
+    print(path.with_suffix(".md").read_text(encoding="utf-8"))
+    return 0
+
+
 def _detector_train(args: argparse.Namespace) -> int:
     from lineguard.detection.train import TrainConfig, train_detector, write_training_report
 
+    logging.basicConfig(level=logging.WARNING, format="%(asctime)s %(message)s")
+    logging.getLogger("lineguard").setLevel(logging.INFO)
+    width, height = args.input
     config = TrainConfig(
         out=args.out,
+        width=width,
+        height=height,
         seed=args.seed,
         train_scenes=args.scenes,
         epochs=args.epochs,
@@ -190,6 +214,14 @@ def _detector_train(args: argparse.Namespace) -> int:
     path = write_training_report(config, meta, args.reports)
     print(path.with_suffix(".md").read_text(encoding="utf-8"))
     return 0
+
+
+def _size(text: str) -> tuple[int, int]:
+    """Parse ``320x180``."""
+    width, height = (int(v) for v in text.split("x"))
+    if min(width, height) < 32:
+        raise ValueError(text)
+    return width, height
 
 
 def _detector_compare(args: argparse.Namespace) -> int:
@@ -270,21 +302,38 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--run-id", help="name of the audit folder, default: start time")
     run.set_defaults(handler=_run)
 
+    station = commands.add_parser(
+        "station-report", help="live run with the simulated PLC, and drift runs with monitoring"
+    )
+    station.add_argument("--bundle", type=Path, required=True)
+    station.add_argument("--data", type=Path, required=True, help="dataset root of the bundle")
+    station.add_argument("--live-parts", type=int, default=120)
+    station.add_argument("--out", type=Path, default=Path("docs/reports"))
+    station.set_defaults(handler=_station_report)
+
     train = commands.add_parser("detector-train", help="train the carrier detector")
     train.add_argument("--out", type=Path, default=Path("artifacts/detector"))
     train.add_argument("--scenes", type=int, default=1600)
     train.add_argument("--epochs", type=int, default=8)
+    train.add_argument("--input", type=_size, default=(320, 180), metavar="WxH")
     train.add_argument("--device", default="auto", choices=["auto", "cpu", "mps", "cuda"])
     train.add_argument("--seed", type=int, default=0)
     train.add_argument("--reports", type=Path, default=Path("docs/reports"))
     train.set_defaults(handler=_detector_train)
 
     compare = commands.add_parser("detector-compare", help="classical against trained detector")
-    compare.add_argument("--model", type=Path, default=Path("artifacts/detector"))
+    compare.add_argument("--model", type=Path, nargs="+", default=[Path("artifacts/detector")])
     compare.add_argument("--scenes", type=int, default=300, help="scenes per scenario")
     compare.add_argument("--seed", type=int, default=0)
     compare.add_argument("--out", type=Path, default=Path("docs/reports"))
     compare.set_defaults(handler=_detector_compare)
+
+    demo = commands.add_parser("demo", help="write an annotated video of the simulated line")
+    demo.add_argument("--bundle", type=Path, required=True)
+    demo.add_argument("--out", type=Path, default=Path("artifacts/demo.mp4"))
+    demo.add_argument("--duration", type=float, default=14.0)
+    demo.add_argument("--seed", type=int, default=1)
+    demo.set_defaults(handler=_demo)
 
     plc = commands.add_parser("plc-mock", help="run the simulated PLC in its own process")
     plc.add_argument("--config", type=Path, default=Path("configs/line.default.yaml"))
