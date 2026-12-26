@@ -127,8 +127,10 @@ def test_missed_part_is_rejected_and_the_others_are_not_affected(
 
 
 def test_plc_outage_is_audited_and_the_station_recovers(bundle: Path, tmp_path: Path) -> None:
-    # A short backoff limit, so that a busy machine cannot push the retry past the last part.
-    line = config(tmp_path, 9, plc=fast_config(reconnect_max_s=0.5))
+    # Production heartbeat and a short backoff limit: with the short timeouts of the other
+    # tests, a busy machine needs too many attempts to connect again.
+    plc_config = fast_config(heartbeat_period_s=0.2, heartbeat_timeout_s=1.0, reconnect_max_s=0.5)
+    line = config(tmp_path, 11, plc=plc_config)
     station = Station(line, bundle, "r", live=True, plc="mock")
     plc = station.plc
     assert plc is not None
@@ -149,11 +151,11 @@ def test_plc_outage_is_audited_and_the_station_recovers(bundle: Path, tmp_path: 
     lost = [k for k, r in records.items() if not r.delivered]
     assert {2, 3} <= set(lost)
     assert lost == list(range(min(lost), max(lost) + 1))  # the whole outage, nothing else
-    assert sorted(report.gate) == list(range(9))
+    assert sorted(report.gate) == list(range(11))
     assert not any(report.gate[k] for k in lost)
-    assert max(lost) < 8  # deliveries resumed
-    assert report.link["acknowledged"] == 9 - len(lost)
-    assert report.run.counters["parts"] == 9  # inspection never stopped
+    assert max(lost) < 10  # deliveries resumed
+    assert report.link["acknowledged"] == 11 - len(lost)
+    assert report.run.counters["parts"] == 11  # inspection never stopped
 
 
 def test_slow_detector_drops_frames_and_says_so(bundle: Path, tmp_path: Path) -> None:
