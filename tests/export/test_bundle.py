@@ -117,6 +117,37 @@ def test_inspector_output(bundles: dict[str, Path]) -> None:
     assert overlay(image, result.anomaly_map, 1.0).shape == (224, 224, 3)
 
 
+@pytest.mark.parametrize("precision", ["fp32", "int8"])
+def test_bundle_with_another_input_size(dataset: Path, tmp_path: Path, precision: str) -> None:
+    config = BuildConfig(
+        dataset, "synthetic_disc", tmp_path / "b", ratio=0.05, precision=precision,
+        pretrained=False, input_size=320, max_bank=150,
+    )  # type: ignore[arg-type]  # fmt: skip
+    bundle = build_line_bundle(config)
+    assert bundle.spec == PreprocessSpec.for_input(320)
+    assert bundle.meta.bank_size == 150
+    assert "--input-size 320 --max-bank 150" in bundle.meta.command
+    image = render_part(3, 256).image
+    result = BundleInspector(bundle).infer(image)
+    assert result.anomaly_map.shape == (320, 320)
+    assert overlay(image, result.anomaly_map, 1.0).shape == (320, 320, 3)
+
+
+@pytest.mark.parametrize(
+    "change", [{"crop": 200}, {"resize": 300}, {"color": "bgr"}, {"crop": None}]
+)
+def test_foreign_preprocessing_is_refused(
+    bundles: dict[str, Path], tmp_path: Path, change: dict[str, object]
+) -> None:
+    copy = tmp_path / "copy"
+    shutil.copytree(bundles["fp32"], copy)
+    meta = json.loads((copy / "bundle.json").read_text())
+    meta["preprocess"] |= change
+    (copy / "bundle.json").write_text(json.dumps(meta))
+    with pytest.raises(BundleError, match="preprocessing"):
+        load_bundle(copy)
+
+
 def test_runtime_and_pipeline_do_not_import_torch() -> None:
     code = (
         "import sys, lineguard.cli, lineguard.runtime, lineguard.pipeline;"

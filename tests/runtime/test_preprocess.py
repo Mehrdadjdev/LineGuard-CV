@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from lineguard.runtime.preprocess import PreprocessSpec, crop_mask, preprocess
+from lineguard.runtime.preprocess import PreprocessSpec, crop_image, crop_mask, preprocess
 
 
 def test_shape_dtype_and_batching() -> None:
@@ -33,3 +33,20 @@ def test_mask_and_image_crops_stay_aligned() -> None:
 def test_empty_batch_is_rejected() -> None:
     with pytest.raises(ValueError, match="at least one"):
         preprocess([], PreprocessSpec())
+
+
+def test_default_input_is_the_protocol_of_the_paper() -> None:
+    assert PreprocessSpec.for_input(224) == PreprocessSpec() == PreprocessSpec(256, 224)
+
+
+@pytest.mark.parametrize("size", [0, -32, 225, 336 + 8])
+def test_input_size_must_fit_the_network_stride(size: int) -> None:
+    with pytest.raises(ValueError, match="multiple of 32"):
+        PreprocessSpec.for_input(size)
+
+
+def test_small_images_are_enlarged_without_blocks() -> None:
+    ramp = np.tile(np.linspace(0, 255, 100).astype(np.uint8)[None, :, None], (100, 1, 3))
+    view = crop_image(ramp, PreprocessSpec.for_input(384))
+    assert view.shape == (384, 384, 3)
+    assert np.abs(np.diff(view[0, :, 0].astype(int))).max() <= 2  # area averaging would jump by 3

@@ -86,8 +86,11 @@ def _build(config: BenchConfig, variant: _Variant, out: Path, crops: Path) -> No
     build_line_bundle(build, crops=list(np.load(crops)))
 
 
-def _time_bundles(
-    settings: Sequence[tuple[Path, int]], crops: Sequence[NDArray[np.uint8]], config: BenchConfig
+def time_bundles(
+    settings: Sequence[tuple[Path, int]],
+    crops: Sequence[NDArray[np.uint8]],
+    parts: int,
+    warmup: int,
 ) -> list[dict[str, Any]]:
     """Time ``(bundle, threads)`` settings in turns.
 
@@ -95,13 +98,13 @@ def _time_bundles(
     one long run per setting, such a change affects all settings alike.
     """
     rounds: list[list[list[Inference]]] = [[] for _ in settings]
-    warmup = -(-config.warmup // ROUNDS)
-    count = -(-config.variant_parts // ROUNDS)
+    skipped = -(-warmup // ROUNDS)
+    count = -(-parts // ROUNDS)
     for k in range(ROUNDS):
         for setting, (path, threads) in enumerate(settings):
             inspector = BundleInspector(load_bundle(path), threads)
-            runs = [inspector.infer(crops[i % len(crops)]) for i in range(warmup + count)]
-            rounds[setting].append(runs[warmup:])
+            runs = [inspector.infer(crops[i % len(crops)]) for i in range(skipped + count)]
+            rounds[setting].append(runs[skipped:])
         logger.info("timing round %d of %d done", k + 1, ROUNDS)
     results = []
     for own in rounds:
@@ -180,8 +183,11 @@ def run_bench(config: BenchConfig, out_dir: Path) -> Path:
 
         # Everything from here on is timed, so it runs strictly one after the other.
         settings = [(variant, threads) for variant in variants for threads in config.threads]
-        times = _time_bundles(
-            [(work / v.name, threads) for v, threads in settings], crops[len(train) :], config
+        times = time_bundles(
+            [(work / v.name, threads) for v, threads in settings],
+            crops[len(train) :],
+            config.variant_parts,
+            config.warmup,
         )
         rows = []
         for (variant, threads), latency in zip(settings, times, strict=True):

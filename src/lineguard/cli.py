@@ -95,6 +95,8 @@ def _build(args: argparse.Namespace) -> int:
             calibration_mode=args.calibration,
             seed=args.seed,
             pretrained=not args.random_weights,
+            input_size=args.input_size,
+            max_bank=args.max_bank,
         )
     )
     metrics = ", ".join(f"{k} {v:.3f}" for k, v in bundle.meta.evaluation.items())
@@ -183,6 +185,22 @@ def _bench(args: argparse.Namespace) -> int:
         seed=args.seed,
     )
     path = run_bench(config, args.out)
+    print(path.with_suffix(".md").read_text(encoding="utf-8"))
+    return 0
+
+
+def _input_size(args: argparse.Namespace) -> int:
+    from lineguard.export.input_size import InputSizeConfig, run_input_size_study
+
+    config = InputSizeConfig(
+        root=args.data,
+        category=args.category,
+        backbones=tuple(args.backbones),
+        sizes=tuple(args.sizes),
+        max_bank=args.max_bank,
+        seed=args.seed,
+    )
+    path = run_input_size_study(config, args.out)
     print(path.with_suffix(".md").read_text(encoding="utf-8"))
     return 0
 
@@ -283,6 +301,8 @@ def build_parser() -> argparse.ArgumentParser:
         "--calibration", choices=["recall_target", "normal_quantile"], default="recall_target"
     )
     build.add_argument("--seed", type=int, default=0)
+    build.add_argument("--input-size", type=int, default=224, help="multiple of 32")
+    build.add_argument("--max-bank", type=int, help="upper limit of memory bank entries")
     build.add_argument("--random-weights", action="store_true", help="no download; for tests only")
     build.set_defaults(handler=_build)
 
@@ -345,6 +365,18 @@ def build_parser() -> argparse.ArgumentParser:
     robust.add_argument("--data", type=Path, required=True, help="dataset root of the bundle")
     robust.add_argument("--out", type=Path, default=Path("docs/reports"))
     robust.set_defaults(handler=_robustness)
+
+    size = commands.add_parser(
+        "input-size", help="accuracy and latency by input size; needs an otherwise idle machine"
+    )
+    size.add_argument("--data", type=Path, required=True, help="dataset root directory")
+    size.add_argument("--category", required=True)
+    size.add_argument("--backbones", nargs="+", default=["resnet18", "wide_resnet50_2"])
+    size.add_argument("--sizes", nargs="+", type=int, default=[224, 320, 384])
+    size.add_argument("--max-bank", type=int, default=20_000, help="limit of memory bank entries")
+    size.add_argument("--seed", type=int, default=0)
+    size.add_argument("--out", type=Path, default=Path("docs/reports"))
+    size.set_defaults(handler=_input_size)
 
     bench = commands.add_parser("bench", help="measure latency; needs an otherwise idle machine")
     bench.add_argument("--data", type=Path, required=True, help="dataset root directory")

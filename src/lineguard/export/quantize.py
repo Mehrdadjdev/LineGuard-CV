@@ -19,15 +19,18 @@ from lineguard.runtime.preprocess import PreprocessSpec, preprocess
 
 
 class _Images(CalibrationDataReader):  # type: ignore[misc]
-    def __init__(self, images: Sequence[NDArray[np.uint8]]) -> None:
-        self._batches = iter([{"image": preprocess([i], PreprocessSpec())} for i in images])
+    def __init__(self, images: Sequence[NDArray[np.uint8]], spec: PreprocessSpec) -> None:
+        self._batches = iter([{"image": preprocess([i], spec)} for i in images])
 
     def get_next(self) -> dict[str, NDArray[np.float32]] | None:
         return next(self._batches, None)
 
 
 def quantize_extractor(
-    fp32_path: Path, int8_path: Path, calibration_images: Sequence[NDArray[np.uint8]]
+    fp32_path: Path,
+    int8_path: Path,
+    calibration_images: Sequence[NDArray[np.uint8]],
+    spec: PreprocessSpec,
 ) -> None:
     """Quantize weights per channel and activations per tensor (QDQ format)."""
     root = logging.getLogger()
@@ -40,7 +43,7 @@ def quantize_extractor(
             quantize_static(
                 str(prepared),
                 str(int8_path),
-                _Images(calibration_images),
+                _Images(calibration_images, spec),
                 quant_format=QuantFormat.QDQ,
                 per_channel=True,
                 weight_type=QuantType.QInt8,

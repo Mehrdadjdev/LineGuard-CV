@@ -11,6 +11,8 @@ import cv2
 import numpy as np
 from numpy.typing import NDArray
 
+_STRIDE = 32  # total stride of the supported backbones
+
 
 @dataclass(frozen=True)
 class PreprocessSpec:
@@ -21,6 +23,13 @@ class PreprocessSpec:
     mean: tuple[float, float, float] = (0.485, 0.456, 0.406)
     std: tuple[float, float, float] = (0.229, 0.224, 0.225)
 
+    @classmethod
+    def for_input(cls, size: int) -> "PreprocessSpec":
+        """Same share of the image as in the PatchCore paper (256 / 224) at another size."""
+        if size <= 0 or size % _STRIDE:
+            raise ValueError(f"the input size must be a positive multiple of {_STRIDE}, got {size}")
+        return cls(resize=round(size * cls.resize / cls.crop), crop=size)
+
     @property
     def offset(self) -> int:
         return (self.resize - self.crop) // 2
@@ -30,7 +39,9 @@ def crop_image(image: NDArray[np.uint8], spec: PreprocessSpec) -> NDArray[np.uin
     """The part of the image the model looks at, as BGR uint8."""
     if image.shape[:2] != (spec.resize, spec.resize):
         size = (spec.resize, spec.resize)
-        image = cv2.resize(image, size, interpolation=cv2.INTER_AREA).astype(np.uint8)
+        # Area averaging is right for reduction; for enlargement it repeats pixels in blocks.
+        method = cv2.INTER_LINEAR if max(image.shape[:2]) < spec.resize else cv2.INTER_AREA
+        image = cv2.resize(image, size, interpolation=method).astype(np.uint8)
     o = spec.offset
     return image[o : o + spec.crop, o : o + spec.crop]
 

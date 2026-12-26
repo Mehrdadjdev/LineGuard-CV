@@ -53,6 +53,11 @@ class Bundle:
     meta: BundleMeta
     bundle_hash: str
 
+    @property
+    def spec(self) -> PreprocessSpec:
+        """The preprocessing this bundle was built with."""
+        return _read_spec(self.meta.preprocess)
+
 
 def file_sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -66,6 +71,17 @@ def spec_to_dict(spec: PreprocessSpec) -> dict[str, Any]:
         "std": list(spec.std),
         "color": "rgb",
     }
+
+
+def _read_spec(stored: dict[str, Any]) -> PreprocessSpec:
+    """Only the input size may differ between bundles; everything else is fixed in code."""
+    try:
+        spec = PreprocessSpec.for_input(stored["crop"])
+    except (KeyError, TypeError, ValueError) as error:
+        raise BundleError(f"bundle has no usable preprocessing: {error}") from error
+    if stored != spec_to_dict(spec):
+        raise BundleError("bundle was built with a different preprocessing than this runtime")
+    return spec
 
 
 def write_meta(path: Path, meta: BundleMeta) -> None:
@@ -88,7 +104,6 @@ def load_bundle(path: Path) -> Bundle:
             raise BundleError(f"bundle file missing: {file}")
         if file_sha256(file) != expected:
             raise BundleError(f"{file} is not the graph this bundle was built with")
-    if meta.preprocess != spec_to_dict(PreprocessSpec()):
-        raise BundleError("bundle was built with a different preprocessing than this runtime")
+    _read_spec(meta.preprocess)
     canonical = json.dumps(meta.model_dump(mode="json"), sort_keys=True, separators=(",", ":"))
     return Bundle(path, meta, hashlib.sha256(canonical.encode()).hexdigest()[:12])

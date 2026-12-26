@@ -10,7 +10,7 @@ from numpy.typing import NDArray
 from torch import Tensor, nn
 from torch.nn import functional as F
 
-_SIGMA = 4.0
+_SIGMA = 4.0 / 224  # share of the image side; 4 pixels at 224 as in the paper
 
 
 def _gaussian_kernel(sigma: float) -> Tensor:
@@ -32,7 +32,7 @@ class Scorer(nn.Module):
         memory = torch.from_numpy(np.ascontiguousarray(bank))
         self.register_buffer("bank_t", memory.T.contiguous())
         self.register_buffer("bank_sq", (memory**2).sum(1))
-        self.register_buffer("kernel", _gaussian_kernel(_SIGMA))
+        self.register_buffer("kernel", _gaussian_kernel(_SIGMA * out_size))
         self.out_size = out_size
 
     def patch_scores(self, features: Tensor) -> Tensor:

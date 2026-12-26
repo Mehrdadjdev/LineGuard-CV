@@ -51,3 +51,8 @@ def test_smoothing_keeps_a_constant_map_constant() -> None:
     scores, maps = score(Scorer(bank, out_size=224), features)
     assert scores[0] == pytest.approx(np.sqrt(32.0), rel=1e-5)
     assert np.allclose(maps, np.sqrt(32.0), rtol=1e-4)
+
+
+def test_smoothing_covers_the_same_share_of_the_part_at_every_size() -> None:
+    bank = np.zeros((1, 4), np.float32)
+    assert len(Scorer(bank, 448).kernel) == 2 * len(Scorer(bank, 224).kernel) - 1

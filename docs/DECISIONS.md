@@ -175,3 +175,27 @@ again after the corrections.
 Consequence for D-030: the lower sharpness limit is now 0.6 instead of 0.4. On `metal_nut`
 with ResNet-18, sharpness 0.68 (sigma 0.75) is acceptable and 0.50 (sigma 1.0) is not. On
 synthetic parts the change lies between 0.70 and 0.57.
+
+## D-035 — Input size as an option of the bundle
+Date: 2026-12-26 · Milestone: M8 · Replaces: the fixed 224 x 224 input of the design doc, section 4.2
+
+Context: the second real part, `screw`, reproduces the published AUROC at the published input
+size, yet at the threshold for 99% recall about half of the good parts are rejected. A short
+trial pointed to the input size: at 224 pixels a thread flank is about as wide as one patch.
+Decision:
+- `lineguard build --input-size N` sets the input size (multiple of 32). The bundle already
+  stores its preprocessing, and the runtime now follows it instead of insisting on 224. The
+  resize before the centre crop and the smoothing of the anomaly map scale with the size.
+- 224 stays the default and the only size for the comparison with the paper (QT-03).
+- `--max-bank N` limits the number of memory bank entries. The number of patches grows with
+  the square of the input size, and with a fixed coreset ratio the time of the
+  nearest-neighbour search would grow with its fourth power.
+- Images smaller than the network input are enlarged with linear interpolation. Reduction
+  still uses area averaging, so nothing changes at 224.
+- `lineguard input-size` measures accuracy and latency for several sizes, on belt crops and
+  on the original images, because the simulated camera shows a part with 256 pixels only.
+Not adopted: turning each part to a standard pose before inspection. The trial gave mixed
+results, and it adds a step that can fail on the line.
+Consequences: the sizes are compared on the test set, so the best row of the report is
+optimistic. A real project chooses the size on parts that are not used for the final figure.
+Existing bundles stay valid.

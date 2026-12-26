@@ -31,12 +31,13 @@ def _export(module: nn.Module, example: torch.Tensor, path: Path, names: list[st
         )
 
 
-def export_extractor(extractor: PatchExtractor, path: Path) -> None:
-    """Fixed input shape: one part at a time, ``(1, 3, 224, 224)``."""
-    _export(extractor, torch.zeros(1, 3, 224, 224), path, ["image", "features"])
+def export_extractor(extractor: PatchExtractor, path: Path, input_size: int = 224) -> None:
+    """Fixed input shape: one part at a time, ``(1, 3, input_size, input_size)``."""
+    example = torch.zeros(1, 3, input_size, input_size)
+    _export(extractor, example, path, ["image", "features"])
 
 
-def export_scorer(bank: NDArray[np.float32], path: Path, n_patches: int = 784) -> None:
+def export_scorer(bank: NDArray[np.float32], path: Path, input_size: int = 224) -> None:
     """The memory bank becomes an initializer of the graph."""
-    example = torch.zeros(1, n_patches, bank.shape[1])
-    _export(Scorer(bank), example, path, ["features", "score", "map"])
+    example = torch.zeros(1, (input_size // 8) ** 2, bank.shape[1])
+    _export(Scorer(bank, input_size), example, path, ["features", "score", "map"])

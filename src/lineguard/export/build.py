@@ -48,6 +48,8 @@ class BuildConfig:
     calibration_mode: Literal["recall_target", "normal_quantile"] = "recall_target"
     seed: int = 0
     pretrained: bool = True
+    input_size: int = 224
+    max_bank: int | None = None
 
     @property
     def calibration_target(self) -> float:
@@ -59,13 +61,16 @@ class BuildConfig:
             f"lineguard build --data {self.root} --category {self.category} --out {self.out} "
             f"--backbone {self.backbone} --ratio {self.ratio} --precision {self.precision} "
             f"--calibration {self.calibration_mode} --seed {self.seed}"
+            + ("" if self.input_size == 224 else f" --input-size {self.input_size}")
+            + ("" if self.max_bank is None else f" --max-bank {self.max_bank}")
             + ("" if self.pretrained else " --random-weights")
         )
 
 
-def _features(path: Path, images: Sequence[NDArray[np.uint8]]) -> NDArray[np.float32]:
+def _features(
+    path: Path, images: Sequence[NDArray[np.uint8]], spec: PreprocessSpec
+) -> NDArray[np.float32]:
     session = open_session(path)
-    spec = PreprocessSpec()
     return np.concatenate(
         [session.run(None, {"image": preprocess([i], spec)})[0] for i in images]
     ).astype(np.float32)
@@ -78,6 +83,7 @@ def _scores(path: Path, features: NDArray[np.float32]) -> NDArray[np.float32]:
 
 def build_line_bundle(config: BuildConfig, crops: list[NDArray[np.uint8]] | None = None) -> Bundle:
     """Build, calibrate and write a bundle. ``crops`` may be passed to reuse a belt run."""
+    spec = PreprocessSpec.for_input(config.input_size)
     source = detect_data_source(config.root, config.category)
     samples = scan_category(config.root, config.category)
     train = [s for s in samples if s.split == "train"]
@@ -95,21 +101,26 @@ def build_line_bundle(config: BuildConfig, crops: list[NDArray[np.uint8]] | None
         extractor_path, scorer_path = work / EXTRACTOR_FILE, work / SCORER_FILE
         extractor = create_extractor(config.backbone, config.pretrained, config.seed)
         if config.precision == "int8":
-            export_extractor(extractor, work / "fp32.onnx")
+            export_extractor(extractor, work / "fp32.onnx", spec.crop)
             quantize_extractor(
-                work / "fp32.onnx", extractor_path, bank_crops[:_QUANTIZATION_IMAGES]
+                work / "fp32.onnx", extractor_path, bank_crops[:_QUANTIZATION_IMAGES], spec
             )
         else:
-            export_extractor(extractor, extractor_path)
+            export_extractor(extractor, extractor_path, spec.crop)
 
         # From here on everything goes through the exported graphs: the bank and the
         # threshold belong to the numerics that will run on the line.
-        bank = build_bank(_features(extractor_path, bank_crops), config.ratio, config.seed)
-        export_scorer(bank, scorer_path)
-        normal = _scores(
-            scorer_path, _features(extractor_path, [crops[i] for i in validation_index])
+        bank = build_bank(
+            _features(extractor_path, bank_crops, spec),
+            config.ratio,
+            config.seed,
+            max_size=config.max_bank,
         )
-        test_scores = _scores(scorer_path, _features(extractor_path, crops[len(train) :]))
+        export_scorer(bank, scorer_path, spec.crop)
+        normal = _scores(
+            scorer_path, _features(extractor_path, [crops[i] for i in validation_index], spec)
+        )
+        test_scores = _scores(scorer_path, _features(extractor_path, crops[len(train) :], spec))
         calibration, evaluation = calibration_evaluation_splits(
             [s.defect_type for s in tests], repeats=1, seed=config.seed
         )[0]
@@ -132,7 +143,7 @@ def build_line_bundle(config: BuildConfig, crops: list[NDArray[np.uint8]] | None
             precision=config.precision,
             coreset_ratio=config.ratio,
             bank_size=len(bank),
-            preprocess=spec_to_dict(PreprocessSpec()),
+            preprocess=spec_to_dict(spec),
             threshold=threshold,
             calibration_mode=config.calibration_mode,
             calibration_target=config.calibration_target,

@@ -78,11 +78,17 @@ def detect_data_source(root: Path, category: str) -> DataSource:
 
 
 def build_bank(
-    features: FloatArray, ratio: float, seed: int, order: NDArray[np.int64] | None = None
+    features: FloatArray,
+    ratio: float,
+    seed: int,
+    order: NDArray[np.int64] | None = None,
+    max_size: int | None = None,
 ) -> FloatArray:
     """Coreset memory bank from ``(images, patches, channels)`` features."""
     flat = features.reshape(-1, features.shape[-1])
     n_select = max(1, int(ratio * len(flat)))
+    if max_size is not None:
+        n_select = min(n_select, max_size)
     if order is None:
         order = greedy_coreset(flat, n_select, seed=seed)
     return flat[order[:n_select]]
@@ -111,17 +117,21 @@ def _ranking_metrics(
     }
 
 
-def _deployed_metrics(
-    test: _TestSet, scores: FloatArray, config: EvaluationConfig, repeats: int
+def deployed_metrics(
+    labels: NDArray[np.int64],
+    defect_types: Sequence[str],
+    scores: FloatArray,
+    *,
+    repeats: int,
+    seed: int,
+    n_resamples: int,
 ) -> dict[str, Any]:
     """Threshold from one half of the test set, metrics from the other half."""
     runs = []
-    splits = calibration_evaluation_splits(test.defect_types, repeats, config.seed)
+    splits = calibration_evaluation_splits(defect_types, repeats, seed)
     for calibration, evaluation in splits:
-        threshold = recall_target_threshold(
-            scores[calibration], test.labels[calibration], RECALL_TARGET
-        )
-        metrics = threshold_metrics(test.labels[evaluation], scores[evaluation], threshold)
+        threshold = recall_target_threshold(scores[calibration], labels[calibration], RECALL_TARGET)
+        metrics = threshold_metrics(labels[evaluation], scores[evaluation], threshold)
         runs.append({"threshold": threshold, **metrics})
     calibration, evaluation = splits[0]
     first = runs[0]["threshold"]
@@ -131,7 +141,7 @@ def _deployed_metrics(
     }
     result["threshold"] = first
     result["repetitions"] = runs
-    truth, rejected = test.labels[evaluation], scores[evaluation] >= first
+    truth, rejected = labels[evaluation], scores[evaluation] >= first
     for key, label in (("recall", 1), ("false_reject_rate", 0)):
         own = rejected[truth == label]
         result[f"{key}_ci95_rep0"] = exact_interval(int(own.sum()), len(own))
@@ -139,13 +149,26 @@ def _deployed_metrics(
         lambda y, s: threshold_metrics(y, s, first)["f1"],
         truth,
         scores[evaluation],
-        config.n_resamples,
-        config.seed,
+        n_resamples,
+        seed,
     )
-    result["n_calibration_defective"] = int(test.labels[calibration].sum())
-    result["n_evaluation_defective"] = int(test.labels[evaluation].sum())
-    result["n_evaluation_good"] = int((test.labels[evaluation] == 0).sum())
+    result["n_calibration_defective"] = int(labels[calibration].sum())
+    result["n_evaluation_defective"] = int(labels[evaluation].sum())
+    result["n_evaluation_good"] = int((labels[evaluation] == 0).sum())
     return result
+
+
+def _deployed(
+    test: _TestSet, scores: FloatArray, config: EvaluationConfig, repeats: int
+) -> dict[str, Any]:
+    return deployed_metrics(
+        test.labels,
+        test.defect_types,
+        scores,
+        repeats=repeats,
+        seed=config.seed,
+        n_resamples=config.n_resamples,
+    )
 
 
 class _BackboneRun:
@@ -209,7 +232,7 @@ def _evaluate_backbone(
             "fpr_at_99_recall": fpr_at_recall(test.labels, scores, 0.99),
             "fpr_at_95_recall": fpr_at_recall(test.labels, scores, 0.95),
         },
-        "deployed_threshold": _deployed_metrics(test, scores, config, config.repeats),
+        "deployed_threshold": _deployed(test, scores, config, config.repeats),
     }
     del train_features, test_features, flat
 
@@ -217,7 +240,7 @@ def _evaluate_backbone(
     line_scores, line_maps = run.evaluate(line_bank, run.features(inline[1]))
     # Repetition 0 only: its calibration half sets the line threshold, its evaluation half
     # is what the line is judged on.
-    result["inline"] = _ranking_metrics(test, line_scores, line_maps, config) | _deployed_metrics(
+    result["inline"] = _ranking_metrics(test, line_scores, line_maps, config) | _deployed(
         test, line_scores, config, repeats=1
     )
     result["inline"]["image_auroc_gap"] = (

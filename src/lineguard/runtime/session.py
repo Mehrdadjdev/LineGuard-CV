@@ -9,7 +9,7 @@ import onnxruntime as ort
 from numpy.typing import NDArray
 
 from lineguard.runtime.bundle import EXTRACTOR_FILE, SCORER_FILE, Bundle
-from lineguard.runtime.preprocess import PreprocessSpec, preprocess
+from lineguard.runtime.preprocess import preprocess
 
 
 @dataclass(frozen=True)
@@ -17,7 +17,7 @@ class Inference:
     """Raw model output for one part; the threshold is applied by the pipeline."""
 
     score: float
-    anomaly_map: NDArray[np.float32]  # (224, 224)
+    anomaly_map: NDArray[np.float32]  # square, side = input size
     extract_ms: float  # preprocessing and backbone
     score_ms: float  # nearest-neighbour search and map
 
@@ -35,7 +35,7 @@ class BundleInspector:
 
     def __init__(self, bundle: Bundle, threads: int = 0) -> None:
         self.bundle = bundle
-        self._spec = PreprocessSpec()
+        self._spec = bundle.spec
         self._extractor = open_session(bundle.path / EXTRACTOR_FILE, threads)
         self._scorer = open_session(bundle.path / SCORER_FILE, threads)
         # The first call allocates memory; do it before the line starts.

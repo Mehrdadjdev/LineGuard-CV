@@ -23,7 +23,7 @@ PRETRAINED = {
 
 
 class PatchExtractor(nn.Module):
-    """Maps ``(N, 3, 224, 224)`` images to ``(N, 28 * 28, C)`` patch features."""
+    """Maps ``(N, 3, S, S)`` images to ``(N, (S / 8)^2, C)`` patch features."""
 
     def __init__(self, backbone: nn.Module) -> None:
         super().__init__()
