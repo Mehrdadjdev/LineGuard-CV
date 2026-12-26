@@ -23,14 +23,8 @@ building only), ONNX and ONNX Runtime, asyncua, FastAPI, pytest, ruff, mypy, Doc
 
 - Seven milestones, executed in order. M1 to M4 form a thin end-to-end slice; M5 to M7
   add integration, the trained detector and packaging.
-- **Detailed task files exist for M1 only, on purpose.** Task files contain test code and
-  exact commands. Writing those now for M3 to M7 would mean writing against OpenCV 5,
-  asyncua 3 and the current torch ONNX exporter without having run them. Each later
-  milestone therefore begins with two fixed steps:
-  1. a spike in the scratchpad directory that exercises the library calls the milestone
-     depends on, against the installed versions;
-  2. writing `task-NN.md` files for that milestone from the task outline below, then
-     owner approval.
+- Detailed task files exist for M1. Each later milestone began with a spike against the
+  installed library versions, followed by a plan file `mN.md` (decision D-023).
 - The task outlines below fix the scope and order of every milestone now. The acceptance
   criteria of each milestone are in section 8 of the design doc and are not repeated here.
 
@@ -39,12 +33,12 @@ building only), ONNX and ONNX Runtime, asyncua, FastAPI, pytest, ruff, mypy, Doc
 | # | Milestone | Estimate | Tasks | Status |
 |---|---|---|---|---|
 | M1 | Foundation and simulator (test bench) | 22 U / 10 A | 01 to 08, detailed | [DONE] |
-| M2 | Classical detection, tracking, trigger, aligned crop | 13 U / 5 A | 09 to 14, outlined | [DONE] |
+| M2 | Classical detection, tracking, trigger, aligned crop | 13 U / 5 A | 09 to 14, [m2.md](m2.md) | [DONE] |
 | M3 | PatchCore anomaly model, calibration, evaluation | 21 U / 8 A | 15 to 22, [m3.md](m3.md) | [DONE] |
-| M4 | ONNX bundle, parity, quantization, benchmark, streaming pipeline | 21 U / 8 A | 23 to 29, outlined | [PENDING] |
-| M5 | PLC integration, fail-safe, audit, monitoring, status API | 21 U / 9 A | 30 to 37, outlined | [PENDING] |
-| M6 | Trained part detector and comparison | 13 U / 5 A | 38 to 42, outlined | [PENDING] |
-| M7 | Edge container, demo media, README with reports | 7 U / 3 A | 43 to 46, outlined | [PENDING] |
+| M4 | ONNX bundle, parity, quantization, benchmark, streaming pipeline | 21 U / 8 A | 23 to 29, [m4.md](m4.md) | [DONE] |
+| M5 | PLC integration, fail-safe, audit, monitoring, status API | 21 U / 9 A | 30 to 37, [m5.md](m5.md) | [DONE] |
+| M6 | Trained part detector and comparison | 13 U / 5 A | 38 to 42, [m6.md](m6.md) | [DONE] |
+| M7 | Edge container, demo media, README with reports | 7 U / 3 A | 43 to 46, [m7.md](m7.md) | [DONE] |
 
 ## Task index — M1 (detailed)
 

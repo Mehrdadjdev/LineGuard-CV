@@ -6,13 +6,53 @@ Hand-over log between working sessions. Rules for writing it are in `AGENTS.md`.
 
 | Field | Value |
 |---|---|
-| Phase | Implementation |
-| Active milestone | M4 — ONNX bundle, parity, quantization, benchmark, streaming pipeline |
-| Next task | `docs/plans/lineguard-cv/m4.md` |
-| Working today | `lineguard gen-data`, `simulate`, `track-eval`, `evaluate` |
+| Phase | All milestones implemented |
+| Active milestone | None |
+| Next task | Tag `v0.1.0` (owner's request needed), then the ideas under "Open" in the latest entry |
+| Working today | Everything listed by `uv run lineguard --help`; `make demo` |
 | Blocking items | None |
 
 ## Log
+
+### 2026-12-26 — M4 to M7: edge runtime, PLC, trained detector, container
+
+**Done**
+- M4: ONNX bundle (extractor and scorer), INT8 variant, streaming pipeline with one result
+  per part, benchmark.
+- M5: OPC UA client and simulated PLC, fail-safe gate, audit log, health monitoring, status
+  API, robustness sweep, station report. Decisions D-027 to D-034.
+- M6: CenterNet-style detector trained on simulated scenes, compared with the classical one.
+- M7: edge container, demo video and GIF, README with results.
+- Two independent reviews of the code and of the evaluation. Every finding that could be
+  reproduced was fixed; the ones that changed numbers are listed in D-034.
+
+**Verification evidence**
+- `make check`: 308 passed, 95% coverage. Acceptance tests of M1 to M6, including those that
+  need MVTec AD and trained weights: 13 passed.
+- CI: tests, a run with the core dependencies only, and the edge container (864 MB, no
+  PyTorch) with a demo video and a live run against the simulated PLC.
+- Live run of 120 parts with the PLC: all acknowledged, trigger to acknowledgement p95 60 ms.
+- Drift scenarios: focus alert before the first good part is rejected; no alert without
+  drift; no defect passed the gate in any scenario.
+- All reports in `docs/reports/` were generated after the last change to the code they
+  measure.
+
+**Problems found on the way**
+- A NaN score was published as OK (D-033). Now UNINSPECTED.
+- A camera error stopped the frame loop without a message. It now ends the run.
+- The monitoring raised false score alarms on generated parts. The cause was in the
+  simulator: belt parts were sharper than the training images (D-031).
+- The first robustness sweep blurred after the sensor noise and gave wrong limits (D-034).
+- Worker processes hung on Linux in CI, never on macOS: Linux copies the parent process,
+  including the locks of its threads. All pools now start fresh processes.
+- `sys.modules["torch"] = None` in a test broke SciPy's lazy lookup; an import hook blocks
+  the training libraries instead.
+
+**Open**
+- More MVTec categories, and a rule for the threshold that uses good parts only.
+- Uneven light, glare and motion blur in the simulator.
+- OPC UA with certificates and user login.
+- Latency on an industrial PC.
 
 ### 2026-12-26 — M3: PatchCore, calibration, evaluation
 
