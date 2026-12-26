@@ -21,11 +21,10 @@ from lineguard.plc.nodes import (
     TEST_BENCH_NODES,
     UINT32,
     VISION_WRITES,
-    PlcResult,
-    ResultCode,
     data_value,
     node_id,
 )
+from lineguard.plc.types import PlcResult, ResultCode
 
 logger = logging.getLogger(__name__)
 _START_TIMEOUT_S = 10.0
@@ -129,6 +128,7 @@ class MockPlc:
         server = Server()
         await server.init()
         server.set_endpoint(self._config.url)
+        server.set_security_policy([ua.SecurityPolicyType.NoSecurity])
         server.set_server_name("LineGuard-CV simulated PLC")
         namespace = await server.register_namespace(NAMESPACE)
         for parent, names in ((STATION, STATION_NODES), (TEST_BENCH, TEST_BENCH_NODES)):

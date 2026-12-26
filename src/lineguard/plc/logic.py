@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from enum import Enum
 
 from lineguard.config import PlcConfig
-from lineguard.plc.nodes import PlcResult, ResultCode
+from lineguard.plc.types import PlcResult, ResultCode
 
 
 class LatchOutcome(Enum):

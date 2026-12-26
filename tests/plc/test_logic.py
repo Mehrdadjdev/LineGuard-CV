@@ -4,6 +4,9 @@ import pytest
 
 from lineguard.config import PlcConfig
 from lineguard.plc import HeartbeatWatch, LatchOutcome, LineLogic, PlcResult, ResultCode
+
+pytest.importorskip("asyncua")
+
 from lineguard.plc.mock_server import read_result
 from lineguard.plc.nodes import RESULT_FIELDS
 

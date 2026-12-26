@@ -19,11 +19,10 @@ from lineguard.plc.logic import HeartbeatWatch
 from lineguard.plc.nodes import (
     RESULT_FIELDS,
     UINT32,
-    ResultCode,
-    StationState,
     client_nodes,
     data_value,
 )
+from lineguard.plc.types import ResultCode, StationState
 
 logger = logging.getLogger(__name__)
 _CODES = {

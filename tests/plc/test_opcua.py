@@ -8,7 +8,9 @@ import pytest
 pytest.importorskip("asyncua")
 
 from lineguard.pipeline import MonotonicClock, Verdict
-from lineguard.plc import MockPlc, PlcClient, StationState
+from lineguard.plc import StationState
+from lineguard.plc.client import PlcClient
+from lineguard.plc.mock_server import MockPlc
 from tests.plc.helpers import DEADLINE_S, eventually, fast_config, result
 
 Line = tuple[MockPlc, PlcClient, MonotonicClock]

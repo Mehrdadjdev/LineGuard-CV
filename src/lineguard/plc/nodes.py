@@ -1,7 +1,5 @@
 """OPC UA interface between the vision station and the PLC (design doc, section 4.7)."""
 
-from dataclasses import dataclass
-from enum import IntEnum
 from typing import Any
 
 from asyncua import ua
@@ -34,29 +32,6 @@ VISION_WRITES = frozenset(list(STATION_NODES)[:7])
 RESULT_FIELDS = ("PartId", "Result", "Score", "TriggerTimeMs")
 # Stands in for the photo-eye wiring when the PLC runs in another process.
 TEST_BENCH_NODES: dict[str, ua.VariantType] = {"PhotoEyeTimeMs": _T.UInt64}
-
-
-class ResultCode(IntEnum):
-    NONE = 0
-    OK = 1
-    NOK = 2
-    UNINSPECTED = 3
-
-
-class StationState(IntEnum):
-    INIT = 0
-    READY = 1
-    FAULT = 2
-
-
-@dataclass(frozen=True)
-class PlcResult:
-    """The four result fields as they travel over OPC UA."""
-
-    part_id: int
-    code: ResultCode
-    score: float
-    trigger_time_ms: int
 
 
 def node_id(name: str, namespace: int, parent: str = STATION) -> ua.NodeId:
